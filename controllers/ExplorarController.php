@@ -22,9 +22,43 @@ class ExplorarController extends Controller
 
     public function index(): void
     {
-        $operador = strtoupper((string)($_GET['op'] ?? 'OR'));
-        $seleccion = $this->leerIds('t');
-        $exclusion = $this->leerIds('x');
+        $filtros = $this->leerFiltros($_GET);
+        $arbol = $this->podarSinResultados((new Taxonomia())->arbol());
+
+        // Con OR (y en la exclusión, que siempre es OR) los hermanos marcados se resumen en su padre
+        $resInc = $this->resumen($arbol, $filtros['seleccion'], $filtros['operador'] === 'OR');
+        $resExc = $this->resumen($arbol, $filtros['exclusion'], true);
+
+        $this->render('explorar/index', $filtros + [
+            'titulo'            => 'Búsqueda',
+            'arbol'             => $arbol,
+            'nombresTerminos'   => $resInc['nombres'],
+            'todasMarcadas'     => $resInc['todas'],
+            'nombresExcluidos'  => $resExc['nombres'],
+            'todasExcluidas'    => $resExc['todas'],
+            'resultados'        => $this->buscar($filtros),
+            'totalObjetos'      => (new Objeto())->count(),
+        ]);
+    }
+
+    /** Enlaces antiguos a la ficha de un objeto: ahora está en «Información y estructura». */
+    public function ver(): void
+    {
+        $this->redirect('informacion', 'ver', array_intersect_key($_GET, array_flip(['id', 'volver'])));
+    }
+
+    /**
+     * Lee y valida los filtros de búsqueda de $p (normalmente $_GET):
+     *   operador, seleccion, exclusion, texto  → lo que eligió el usuario (solo términos existentes)
+     *   grupos, excluir                        → [idtermino => ids de su subárbol] para la consulta
+     *   marcados, excluidos                    → [idtermino => true] de todos los términos que cubre el
+     *                                            filtro: los marcados y todos sus subtérminos (jerarquía)
+     */
+    protected function leerFiltros(array $p): array
+    {
+        $operador = strtoupper((string)($p['op'] ?? 'OR'));
+        $seleccion = $this->leerIds($p, 't');
+        $exclusion = $this->leerIds($p, 'x');
 
         // Compatibilidad con enlaces antiguos: op=NOT con t[] significaba excluir esos términos
         if ($operador === 'NOT') {
@@ -35,70 +69,57 @@ class ExplorarController extends Controller
             $operador = 'OR';
         }
 
-        $texto = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100);
-
-        $arbol = $this->podarSinResultados((new Taxonomia())->arbol());
+        $texto = mb_substr(trim((string)($p['q'] ?? '')), 0, 100);
 
         // Solo términos existentes
         $padres = (new Termino())->padres();
         $seleccion = array_values(array_filter($seleccion, fn($id) => array_key_exists($id, $padres)));
         $exclusion = array_values(array_filter($exclusion, fn($id) => array_key_exists($id, $padres)));
 
-        $grupos   = $this->agrupar($seleccion, $padres);
-        $excluir  = $this->agrupar($exclusion, $padres);
-        // Con OR (y en la exclusión, que siempre es OR) los hermanos marcados se resumen en su padre
-        $resInc   = $this->resumen($arbol, $seleccion, $operador === 'OR');
-        $resExc   = $this->resumen($arbol, $exclusion, true);
+        $grupos  = $this->agrupar($seleccion, $padres);
+        $excluir = $this->agrupar($exclusion, $padres);
 
-        $this->render('explorar/index', [
-            'titulo'            => 'Búsqueda',
-            'arbol'             => $arbol,
-            'operador'          => $operador,
-            'seleccion'         => $seleccion,
-            'exclusion'         => $exclusion,
-            'nombresTerminos'   => $resInc['nombres'],
-            'todasMarcadas'     => $resInc['todas'],
-            'nombresExcluidos'  => $resExc['nombres'],
-            'todasExcluidas'    => $resExc['todas'],
-            'texto'             => $texto,
-            'resultados'        => (new Objeto())->buscar(array_values($grupos), $operador, $texto, array_values($excluir)),
-            'totalObjetos'      => (new Objeto())->count(),
-        ]);
+        $cubiertos = fn(array $g): array => $g ? array_fill_keys(array_merge(...array_values($g)), true) : [];
+
+        return [
+            'operador'  => $operador,
+            'seleccion' => $seleccion,
+            'exclusion' => $exclusion,
+            'texto'     => $texto,
+            'grupos'    => $grupos,
+            'excluir'   => $excluir,
+            'marcados'  => $cubiertos($grupos),
+            'excluidos' => $cubiertos($excluir),
+        ];
     }
 
-    /**
-     * Ficha de un objeto: su descripción y todos sus términos.
-     * GET: id = idobjeto; volver = parámetros de la búsqueda de la que se viene (para regresar a ella).
-     */
-    public function ver(): void
+    /** Objetos que cumplen los filtros de leerFiltros(). */
+    protected function buscar(array $filtros): array
     {
-        $id = (string)($_GET['id'] ?? '');
-        $objeto = ctype_digit($id) ? (new Objeto())->detalle((int)$id) : null;
-        if (!$objeto) {
-            $this->flash('warning', 'El objeto solicitado no existe.');
-            $this->redirect('explorar');
-        }
-
-        $this->render('explorar/ver', [
-            'titulo'   => $objeto['NOMBRE_OBJETO'],
-            'objeto'   => $objeto,
-            'urlVolver' => $this->urlBusqueda((string)($_GET['volver'] ?? '')),
-        ]);
+        return (new Objeto())->buscar(
+            array_values($filtros['grupos']),
+            $filtros['operador'],
+            $filtros['texto'],
+            array_values($filtros['excluir'])
+        );
     }
 
-    /** URL de la búsqueda a partir de su query string, conservando solo los parámetros de búsqueda. */
-    private function urlBusqueda(string $query): string
+    /** Query string con solo los parámetros de búsqueda (op, q, t, x) de los filtros dados. */
+    protected static function consulta(array $filtros): string
     {
-        parse_str($query, $p);
-        $permitidos = array_intersect_key($p, array_flip(['op', 'q', 't', 'x']));
-        return 'index.php?' . http_build_query(['c' => 'explorar'] + $permitidos);
+        return http_build_query(array_filter([
+            'op' => $filtros['operador'],
+            'q'  => $filtros['texto'],
+            't'  => $filtros['seleccion'],
+            'x'  => $filtros['exclusion'],
+        ]));
     }
 
-    /** IDs enteros positivos (sin repetir) recibidos en $_GET[$param][]. */
-    private function leerIds(string $param): array
+    /** IDs enteros positivos (sin repetir) recibidos en $p[$param][]. */
+    private function leerIds(array $p, string $param): array
     {
         $ids = [];
-        foreach ((array)($_GET[$param] ?? []) as $id) {
+        foreach ((array)($p[$param] ?? []) as $id) {
             if (is_string($id) && ctype_digit($id) && (int)$id > 0) {
                 $ids[(int)$id] = (int)$id;
             }

@@ -8,27 +8,25 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="assets/css/salud.css?v=1" rel="stylesheet">
     <?php if ($rutaActual === 'taxonomia'): ?>
-        <link href="assets/css/taxonomia.css?v=1" rel="stylesheet">
+        <link href="assets/css/taxonomia.css?v=9" rel="stylesheet">
     <?php endif; ?>
 </head>
 <body class="tema-salud <?= $usuarioActual ? '' : 'visitante' ?> ruta-<?= e($rutaActual) ?>">
 
 <?php
-$esAdmin = $usuarioActual && $usuarioActual['esAdministrador'];
-
-$esModuloTaxonomia = in_array($rutaActual, [
-    'taxonomia', 'faceta', 'termino', 'objeto', 'termino_objeto'
-], true);
+$esAdmin = !empty($usuarioActual['esAdministrador']);
+$esModuloTaxonomia = in_array($rutaActual, ['taxonomia', 'faceta', 'termino', 'objeto', 'termino_objeto'], true);
 
 $menu = [
-    'explorar' => ['Búsqueda', 'bi-search'],
-    'grafo'    => ['Grafo', 'bi-share'],
+    'explorar'    => ['Búsqueda', 'bi-search'],
+    'informacion' => ['Información y estructura', 'bi-info-circle'],
+    'grafo'       => ['Grafo', 'bi-share']
 ];
 
 if ($esAdmin) {
     $menu = ['inicio' => ['Inicio', 'bi-house-door']] + $menu + [
         'taxonomia' => ['Taxonomía', 'bi-diagram-3'],
-        'usuario'   => ['Usuarios', 'bi-people'],
+        'usuario'   => ['Usuarios', 'bi-people']
     ];
 }
 ?>
@@ -49,8 +47,7 @@ if ($esAdmin) {
                 <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]): ?>
                     <?php $activo = $rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia); ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $activo ? 'active' : '' ?>"
-                           href="<?= url($menuRuta) ?>"
+                        <a class="nav-link <?= $activo ? 'active' : '' ?>" href="<?= url($menuRuta) ?>"
                            <?= $activo ? 'aria-current="page"' : '' ?>>
                             <i class="bi <?= e($menuIcono) ?>"></i> <?= e($menuTexto) ?>
                         </a>
@@ -66,7 +63,7 @@ if ($esAdmin) {
 
                     <form method="post" action="<?= url('auth', 'salir') ?>" class="m-0">
                         <?= csrf_field() ?>
-                        <button class="btn btn-sm btn-outline-light">
+                        <button type="submit" class="btn btn-sm btn-outline-light">
                             <i class="bi bi-box-arrow-right"></i> Salir
                         </button>
                     </form>
@@ -82,7 +79,7 @@ if ($esAdmin) {
 
 <main class="container py-4">
     <?php if ($flash): ?>
-        <div class="alert alert-<?= e($flash['tipo']) ?> alert-dismissible fade show" role="alert">
+        <div class="alert alert-<?= e($flash['tipo']) ?> alert-dismissible fade show" role="alert" data-autocerrar="4000">
             <?= e($flash['mensaje']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>

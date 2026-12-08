@@ -17,6 +17,13 @@
             }
         });
     });
+
+    // Cierra automáticamente los avisos marcados con data-autocerrar (milisegundos)
+    document.querySelectorAll('.alert[data-autocerrar]').forEach(function (alerta) {
+        setTimeout(function () {
+            bootstrap.Alert.getOrCreateInstance(alerta).close();
+        }, parseInt(alerta.dataset.autocerrar, 10) || 4000);
+    });
 </script>
 </body>
 </html>
