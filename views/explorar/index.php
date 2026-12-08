@@ -1583,7 +1583,7 @@ $pintarArbol = function (
     // ---------- Visualización de los recuadros: Asignado / General / Marcado ----------
     const contVista = document.getElementById('resultados');
     const opcionesVista = Array.from(document.querySelectorAll('.opcion-vista'));
-    const AYUDA_VISTA = <?= json_encode(array_map(fn($o) => $o[2], $opcionesVista), JSON_UNESCAPED_UNICODE) ?>;
+    const AYUDA_VISTA = <?= json_encode(array_map(fn($o) => $o[2], $opcionesVista ?? []), JSON_UNESCAPED_UNICODE) ?>;
     const CLAVE_VISTA = 'busqueda-vista';
     if (opcionesVista.length) {
         const campoVista = document.getElementById('vistaTerminos');
