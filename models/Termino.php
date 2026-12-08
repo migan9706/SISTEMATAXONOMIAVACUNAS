@@ -14,7 +14,7 @@ class Termino extends Model
                 LEFT JOIN `termino` p ON p.idtermino = te.termino_idtermino
                 INNER JOIN `faceta` f ON f.idfaceta = te.faceta_idfaceta
                 INNER JOIN `taxonomia` t ON t.idtaxonomia = f.taxonomia_idtaxonomia
-                ORDER BY te.NOMBRE';
+                ORDER BY te.idtermino';
         return $this->db->query($sql)->fetchAll();
     }
 

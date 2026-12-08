@@ -15,7 +15,7 @@ class Faceta extends Model
         $sql = 'SELECT f.*, t.NOMBRE_TAXONOMIA
                 FROM `faceta` f
                 INNER JOIN `taxonomia` t ON t.idtaxonomia = f.taxonomia_idtaxonomia
-                ORDER BY t.NOMBRE_TAXONOMIA, f.NOMBRE_FACETA';
+                ORDER BY f.idfaceta';
         return $this->db->query($sql)->fetchAll();
     }
 }

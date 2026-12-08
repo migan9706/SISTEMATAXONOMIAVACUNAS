@@ -14,7 +14,6 @@ foreach ($objeto['terminos'] as $faceta => $terminos) {
         }
     }
 }
-ksort($porTaxonomia, SORT_NATURAL | SORT_FLAG_CASE);
 ?>
 <style>
     .lista-terminos { list-style: none; padding-left: 0; margin-bottom: 0; }
