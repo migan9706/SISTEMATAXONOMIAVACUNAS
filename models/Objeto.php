@@ -141,6 +141,13 @@ class Objeto extends Model
         }
 
         foreach ($directos as $idObjeto => $ids) {
+            // Un término asignado es específico si no tiene otro asignado debajo.
+            $generales = [];
+            foreach (array_keys($ids) as $id) {
+                foreach (Termino::ancestros($id, $padres) as $ancestro) {
+                    $generales[$ancestro] = true;
+                }
+            }
             // Asignados + todos sus ancestros (sin repetir)
             $todos = $ids;
             foreach (array_keys($ids) as $id) {
@@ -160,6 +167,7 @@ class Objeto extends Model
                     'taxonomia'   => $catalogo[$id]['NOMBRE_TAXONOMIA'],
                     'nivel'       => count(Termino::ancestros($id, $padres)),
                     'heredado'    => !$directo,
+                    'especifico'  => $directo && !isset($generales[$id]),
                     'faceta'      => $catalogo[$id]['NOMBRE_FACETA'],
                     'ruta'        => $ruta($id),
                 ];

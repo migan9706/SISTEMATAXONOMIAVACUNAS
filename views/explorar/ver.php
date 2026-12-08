@@ -76,8 +76,14 @@ ksort($porTaxonomia, SORT_NATURAL | SORT_FLAG_CASE);
                                            title="Buscar objetos con este término">
                                             <?= e($te['NOMBRE']) ?>
                                         </a>
-                                        <?php if ($te['heredado']): ?>
-                                            <span class="badge text-bg-light border fw-normal fst-italic">general</span>
+                                        <span class="badge <?= $te['heredado'] ? 'text-bg-light border fst-italic fw-normal' : 'text-bg-light border' ?>">
+                                            <?= $te['heredado'] ? 'General' : 'Asignado' ?>
+                                        </span>
+                                        <?php if ($te['especifico']): ?>
+                                            <span class="badge text-bg-success">Más específico</span>
+                                        <?php endif; ?>
+                                        <?php if (in_array((string)$te['idtermino'], $marcados, true)): ?>
+                                            <span class="badge text-bg-primary">Marcado</span>
                                         <?php endif; ?>
                                         <?php if (trim((string)$te['DESCRIPCION']) !== ''): ?>
                                             <div class="small text-muted"><?= e($te['DESCRIPCION']) ?></div>

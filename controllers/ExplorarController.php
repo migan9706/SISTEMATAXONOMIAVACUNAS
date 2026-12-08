@@ -37,18 +37,22 @@ class ExplorarController extends Controller
 
         $texto = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 100);
 
-        $arbol = $this->podarSinResultados((new Taxonomia())->arbol());
+        $arbolCompleto = (new Taxonomia())->arbol();
+        $arbol = $this->podarSinResultados($arbolCompleto);
 
         // Solo términos existentes
         $padres = (new Termino())->padres();
         $seleccion = array_values(array_filter($seleccion, fn($id) => array_key_exists($id, $padres)));
         $exclusion = array_values(array_filter($exclusion, fn($id) => array_key_exists($id, $padres)));
 
-        $grupos   = $this->agrupar($seleccion, $padres);
+        $grupos   = $this->agrupar($seleccion, $padres, $operador);
         $excluir  = $this->agrupar($exclusion, $padres);
-        // Con OR (y en la exclusión, que siempre es OR) los hermanos marcados se resumen en su padre
-        $resInc   = $this->resumen($arbol, $seleccion, $operador === 'OR');
-        $resExc   = $this->resumen($arbol, $exclusion, true);
+        $resInc   = $this->resumen($arbolCompleto, array_keys($grupos));
+        $resExc   = $this->resumen($arbolCompleto, array_keys($excluir));
+        $vista = (string)($_GET['vista'] ?? 'todos');
+        if (!in_array($vista, ['todos', 'asignados', 'generales', 'marcados', 'especificos'], true)) {
+            $vista = 'todos';
+        }
 
         $this->render('explorar/index', [
             'titulo'            => 'Búsqueda',
@@ -56,11 +60,10 @@ class ExplorarController extends Controller
             'operador'          => $operador,
             'seleccion'         => $seleccion,
             'exclusion'         => $exclusion,
-            'nombresTerminos'   => $resInc['nombres'],
-            'todasMarcadas'     => $resInc['todas'],
-            'nombresExcluidos'  => $resExc['nombres'],
-            'todasExcluidas'    => $resExc['todas'],
+            'nombresTerminos'   => $resInc,
+            'nombresExcluidos'  => $resExc,
             'texto'             => $texto,
+            'vistaTerminos'     => $vista,
             'resultados'        => (new Objeto())->buscar(array_values($grupos), $operador, $texto, array_values($excluir)),
             'totalObjetos'      => (new Objeto())->count(),
         ]);
@@ -79,9 +82,13 @@ class ExplorarController extends Controller
             $this->redirect('explorar');
         }
 
+        parse_str((string)($_GET['volver'] ?? ''), $busqueda);
+        $marcados = strtoupper((string)($busqueda['op'] ?? 'OR')) === 'NOT' ? []
+            : array_map('strval', array_filter((array)($busqueda['t'] ?? []), 'is_scalar'));
         $this->render('explorar/ver', [
             'titulo'   => $objeto['NOMBRE_OBJETO'],
             'objeto'   => $objeto,
+            'marcados' => $marcados,
             'urlVolver' => $this->urlBusqueda((string)($_GET['volver'] ?? '')),
         ]);
     }
@@ -90,7 +97,7 @@ class ExplorarController extends Controller
     private function urlBusqueda(string $query): string
     {
         parse_str($query, $p);
-        $permitidos = array_intersect_key($p, array_flip(['op', 'q', 't', 'x']));
+        $permitidos = array_intersect_key($p, array_flip(['op', 'q', 't', 'x', 'vista']));
         return 'index.php?' . http_build_query(['c' => 'explorar'] + $permitidos);
     }
 
@@ -106,75 +113,59 @@ class ExplorarController extends Controller
         return array_values($ids);
     }
 
-    /**
-     * Jerarquía: un término marcado representa a él y a todos sus subtérminos.
-     * Se descartan los marcados cuyo ancestro también está marcado (ya quedan incluidos).
-     * Devuelve [idtermino principal => [ids del subárbol]].
-     */
-    private function agrupar(array $seleccion, array $padres): array
+    // OR conserva el ancestro; AND conserva el descendiente más específico.
+    private function agrupar(array $seleccion, array $padres, string $operador = 'OR'): array
     {
+        $redundantes = [];
+        foreach ($seleccion as $id) {
+            $ancestros = array_intersect(Termino::ancestros($id, $padres), $seleccion);
+            if ($operador === 'AND') {
+                foreach ($ancestros as $ancestro) {
+                    if ($ancestro !== $id) {
+                        $redundantes[$ancestro] = true;
+                    }
+                }
+            } elseif ($ancestros) {
+                $redundantes[$id] = true;
+            }
+        }
         $grupos = [];
         foreach ($seleccion as $id) {
-            if (!array_intersect(Termino::ancestros($id, $padres), $seleccion)) {
+            if (!isset($redundantes[$id])) {
                 $grupos[$id] = Termino::subarbol($id, $padres);
             }
         }
         return $grupos;
     }
 
-    /**
-     * Nombres para mostrar la expresión de búsqueda y si están marcados todos los términos visibles.
-     *
-     * Un término marcado se muestra solo (sus subtérminos ya quedan incluidos).
-     * Si $agrupar es true y están marcados todos los nodos hijos visibles de un término,
-     * faceta o taxonomía, se muestra únicamente el nombre de ese nodo padre (de forma
-     * recursiva hacia arriba). Ej.: Angola OR Ghana OR … OR Uganda  →  África.
-     */
-    private function resumen(array $arbol, array $seleccion, bool $agrupar): array
+    // Mostrar los criterios efectivos sin confundir hermanos con su padre.
+    private function resumen(array $arbol, array $seleccion): array
     {
-        $marcados = array_flip($seleccion);
-        $totalTerminos = 0;
-        $visiblesMarcados = 0;
-
-        // Devuelve [completo (todo el nodo está cubierto), nombres a mostrar]
-        $combinar = function (array $resultados, string $nombrePadre) use ($agrupar): array {
-            if (!$resultados) {
-                return [false, []];
+        $marcados = array_fill_keys($seleccion, true);
+        $nombres = [];
+        $recorrer = function (array $terminos) use (&$recorrer, &$nombres, $marcados): void {
+            foreach ($terminos as $te) {
+                if (isset($marcados[(int)$te['idtermino']])) {
+                    $nombres[] = $te['NOMBRE'];
+                }
+                $recorrer($te['hijos']);
             }
-            $completo = !in_array(false, array_column($resultados, 0), true);
-            if ($completo && $agrupar) {
-                return [true, [$nombrePadre]];
-            }
-            return [$completo, array_merge(...array_column($resultados, 1))];
         };
-
-        $termino = function (array $te) use (&$termino, &$totalTerminos, &$visiblesMarcados, $marcados, $combinar): array {
-            $totalTerminos++;
-            $marcado = isset($marcados[(int)$te['idtermino']]);
-            if ($marcado) {
-                $visiblesMarcados++;
+        foreach ($arbol as $taxonomia) {
+            foreach ($taxonomia['facetas'] as $faceta) {
+                $recorrer($faceta['terminos']);
             }
-            $hijos = array_map($termino, $te['hijos']); // se recorre todo para el conteo
-            if ($marcado) {
-                return [true, [$te['NOMBRE']]];
-            }
-            return $combinar($hijos, $te['NOMBRE']);
-        };
-
-        $taxonomias = [];
-        foreach ($arbol as $tax) {
-            $facetas = [];
-            foreach ($tax['facetas'] as $f) {
-                $facetas[] = $combinar(array_map($termino, $f['terminos']), $f['NOMBRE_FACETA']);
-            }
-            $taxonomias[] = $combinar($facetas, $tax['NOMBRE_TAXONOMIA']);
         }
-        $nombres = $taxonomias ? array_merge(...array_column($taxonomias, 1)) : [];
+        return $nombres;
+    }
 
-        return [
-            'nombres' => array_values(array_unique($nombres)),
-            'todas'   => $totalTerminos > 0 && $visiblesMarcados === $totalTerminos,
-        ];
+    public function informacion(): void
+    {
+        $this->render('explorar/informacion', [
+            'titulo' => 'Información y estructura',
+            'arbol' => (new Taxonomia())->arbol(),
+            'totalObjetos' => (new Objeto())->count(),
+        ]);
     }
 
     /**

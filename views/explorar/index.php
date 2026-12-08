@@ -10,20 +10,21 @@ $consultaActual = http_build_query(array_filter([
     'q'  => $texto,
     't'  => $seleccion,
     'x'  => $exclusion,
+    'vista' => $vistaTerminos,
 ]));
 $marcadoExcluir = array_flip($exclusion);
 
 // Expresión legible de la búsqueda, p. ej.  (Vivo atenuado AND Oral) AND NOT (Virus OR Bacteria)
 $parteIncluir = '';
 if ($nombresTerminos) {
-    $parteIncluir = $todasMarcadas ? 'Todas las etiquetas' : implode(" $operador ", $nombresTerminos);
-    if (!$todasMarcadas && count($nombresTerminos) > 1 && $nombresExcluidos) {
+    $parteIncluir = implode(" $operador ", $nombresTerminos);
+    if (count($nombresTerminos) > 1 && $nombresExcluidos) {
         $parteIncluir = "($parteIncluir)";
     }
 }
 $parteExcluir = '';
 if ($nombresExcluidos) {
-    $parteExcluir = 'NOT (' . ($todasExcluidas ? 'Todas las etiquetas' : implode(' OR ', $nombresExcluidos)) . ')';
+    $parteExcluir = 'NOT (' . implode(' OR ', $nombresExcluidos) . ')';
 }
 $expresion = implode(' AND ', array_filter([$parteIncluir, $parteExcluir]));
 
@@ -35,7 +36,7 @@ $pintarTerminos = function (array $terminos, string $campo, string $pref, array 
         $tieneHijos = !empty($te['hijos']);
         $titulo = $tieneHijos ? 'Objetos con este término o sus subtérminos' : 'Objetos con este término';
         ?>
-        <div class="<?= $tieneHijos ? 'nodo' : '' ?>" <?= $tieneHijos ? 'data-nodo="termino"' : '' ?>>
+        <div class="<?= $tieneHijos ? 'nodo' : 'nodo-hoja' ?>" <?= $tieneHijos ? 'data-nodo="termino"' : '' ?>>
             <div class="cabecera-nodo d-flex justify-content-between align-items-center">
                 <div class="d-flex align-items-center">
                     <?php if ($tieneHijos): ?>
@@ -185,11 +186,19 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
                     </div>
                 </div>
             <?php else: ?>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <label for="vistaTerminos" class="small fw-semibold">Mostrar términos:</label>
+                    <select id="vistaTerminos" name="vista" class="form-select form-select-sm w-auto">
+                        <?php foreach (['todos' => 'Todos', 'asignados' => 'Asignados', 'generales' => 'Generales', 'marcados' => 'Marcados', 'especificos' => 'Más específicos'] as $valor => $nombre): ?>
+                            <option value="<?= e($valor) ?>" <?= selected($vistaTerminos, $valor) ?>><?= e($nombre) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <p class="small text-muted mb-2">
-                    <span class="badge rounded-pill text-bg-light border">Asignado</span>
-                    <span class="badge rounded-pill text-bg-light border fw-normal fst-italic opacity-75">General</span>
-                    término general que le corresponde por sus subtérminos ·
-                    <span class="badge rounded-pill text-bg-primary">Marcado</span> en el filtro
+                    <span class="badge rounded-pill text-bg-light border">Asignado</span> relación directa ·
+                    <span class="badge rounded-pill text-bg-light border fst-italic fw-normal">General</span> heredado de un subtérmino ·
+                    <span class="badge rounded-pill text-bg-primary">Marcado</span> seleccionado en el filtro de inclusión.
+                    <br>Esta opción solo cambia las etiquetas visibles, no los objetos recuperados.
                 </p>
             <?php endif; ?>
 
@@ -208,21 +217,38 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
                                 <?php if (!$o['terminos']): ?>
                                     <p class="small text-muted fst-italic mb-0">Sin clasificar.</p>
                                 <?php endif; ?>
+                                <?php $hayVisibles = false; ?>
                                 <?php foreach ($o['terminos'] as $faceta => $terminos): ?>
+                                    <?php
+                                    $visibles = array_filter($terminos, function ($te) use ($vistaTerminos, $marcadoIncluir) {
+                                        switch ($vistaTerminos) {
+                                            case 'asignados': return !$te['heredado'];
+                                            case 'generales': return $te['heredado'];
+                                            case 'marcados': return isset($marcadoIncluir[$te['idtermino']]);
+                                            case 'especificos': return $te['especifico'];
+                                            default: return true;
+                                        }
+                                    });
+                                    if (!$visibles) continue;
+                                    $hayVisibles = true;
+                                    ?>
                                     <div class="small mb-1">
                                         <span class="text-muted"><?= e($faceta) ?>:</span>
-                                        <?php foreach ($terminos as $te):
-                                            $clase = isset($marcadoIncluir[$te['idtermino']]) ? 'text-bg-primary' : 'text-bg-light border';
-                                            if ($te['heredado']) {
-                                                $clase .= ' fw-normal fst-italic opacity-75';
-                                            } ?>
-                                            <span class="badge rounded-pill <?= $clase ?>"
-                                                  title="<?= $te['heredado'] ? 'Término general: le corresponde por sus subtérminos' : 'Término asignado' ?>">
-                                                <?= e($te['NOMBRE']) ?>
+                                        <?php foreach ($visibles as $te):
+                                            $marcado = isset($marcadoIncluir[$te['idtermino']]);
+                                            $clase = $marcado ? 'text-bg-primary' : 'text-bg-light border';
+                                            if ($te['heredado']) $clase .= ' fw-normal fst-italic';
+                                            $tipo = $te['heredado'] ? 'General' : 'Asignado';
+                                            ?>
+                                            <span class="badge rounded-pill <?= $clase ?>" title="<?= e($tipo . ($te['especifico'] ? ' · Más específico' : '') . ($marcado ? ' · Marcado' : '')) ?>">
+                                                <?= e($te['NOMBRE']) ?> · <?= e($tipo) ?><?= $marcado ? ' · Marcado' : '' ?><?= $vistaTerminos === 'especificos' ? ' · Más específico' : '' ?>
                                             </span>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endforeach; ?>
+                                <?php if ($o['terminos'] && !$hayVisibles): ?>
+                                    <p class="small text-muted mb-0">Sin términos de este tipo.</p>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -249,7 +275,7 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
                             <label class="btn btn-sm btn-outline-primary fw-semibold" for="op<?= $op ?>"><?= $op ?></label>
                         <?php endforeach; ?>
                     </div>
-                    <div class="form-text mt-1 mb-2"><?= $ayudaOperador[$operador] ?></div>
+                    <div class="form-text mt-1 mb-2"><?= $ayudaOperador[$operador] ?> Un término padre incluye su subárbol; marcar un grupo selecciona las raíces de sus facetas.</div>
 
                     <div class="input-group input-group-sm mb-2">
                         <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
@@ -329,28 +355,21 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
     function casillaDe(nodo) {
         return nodo.querySelector(':scope > .cabecera-nodo input[type="checkbox"]');
     }
-    // Términos que cuelgan del nodo (a cualquier profundidad)
-    function terminosDe(nodo) {
-        return nodo.querySelectorAll(':scope > .hijos-nodo .check-termino');
+    // Los términos se marcan individualmente. Los grupos seleccionan las raíces de sus facetas.
+    function raicesDe(nodo) {
+        return Array.from(nodo.querySelectorAll('.check-termino')).filter(function (c) {
+            const terminoPadre = c.closest('.hijos-nodo');
+            return terminoPadre && !terminoPadre.classList.contains('nivel-subtermino');
+        });
     }
 
-    // Marcar/desmarcar un nodo aplica lo mismo a todo lo que cuelga de él
-    function propagar(nodo, valor) {
-        terminosDe(nodo).forEach(function (c) { c.checked = valor; });
-    }
-
-    // Estado de cada nodo según sus descendientes: marcado, sin marcar o indeterminado.
-    // Se recorre de abajo hacia arriba para que los padres vean el estado ya calculado de sus hijos.
     function actualizarGrupos() {
-        Array.from(document.querySelectorAll('.nodo')).reverse().forEach(function (nodo) {
+        document.querySelectorAll('.nodo[data-nodo="taxonomia"], .nodo[data-nodo="faceta"]').forEach(function (nodo) {
             const casilla = casillaDe(nodo);
-            const hijos = terminosDe(nodo);
-            const marcados = Array.from(hijos).filter(function (c) { return c.checked; }).length;
-            if (casilla.classList.contains('check-grupo')) {
-                casilla.disabled = hijos.length === 0;
-            }
-            casilla.checked = hijos.length > 0 && marcados === hijos.length;
-            casilla.indeterminate = marcados > 0 && marcados < hijos.length;
+            const raices = raicesDe(nodo);
+            casilla.disabled = raices.length === 0;
+            casilla.checked = raices.length > 0 && raices.every(function (c) { return c.checked; });
+            casilla.indeterminate = !casilla.checked && !!nodo.querySelector('.check-termino:checked');
         });
     }
 
@@ -364,34 +383,42 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
         form.submit();
     }
 
-    // Marcar una taxonomía, faceta o término padre marca/desmarca todo lo que cuelga de él
-    document.querySelectorAll('.nodo').forEach(function (nodo) {
-        const casilla = casillaDe(nodo);
+    document.querySelectorAll('.check-grupo').forEach(function (casilla) {
         casilla.addEventListener('change', function () {
-            propagar(nodo, casilla.checked);
-            actualizarGrupos();
-            // Al marcar un padre se despliega su rama, para que se vean sus hijos marcados
+            const nodo = casilla.closest('.nodo');
             if (casilla.checked) {
-                const rama = nodo.querySelector(':scope > .hijos-nodo');
-                if (rama) { guardarAbiertos(rama.id); }
+                raicesDe(nodo).forEach(function (c) { c.checked = true; });
+            } else {
+                nodo.querySelectorAll('.check-termino').forEach(function (c) { c.checked = false; });
             }
+            const rama = nodo.querySelector(':scope > .hijos-nodo');
+            if (casilla.checked && rama) guardarAbiertos(rama.id);
+            actualizarGrupos();
             enviar();
         });
     });
 
-    // Al marcar un término sin subtérminos o cambiar el operador se ejecuta la búsqueda
     document.querySelectorAll('.check-termino, input[name="op"]').forEach(function (el) {
-        if (el.closest('.cabecera-nodo') && el.closest('.nodo') && casillaDe(el.closest('.nodo')) === el) {
-            return; // casilla de un término padre: ya la atiende el manejador de nodos
-        }
-        el.addEventListener('change', function () { actualizarGrupos(); enviar(); });
+        el.addEventListener('change', function () {
+            if (el.checked && el.classList.contains('check-termino')) {
+                const nodo = el.closest('.nodo[data-nodo="termino"]');
+                if (nodo && casillaDe(nodo) === el) {
+                    const rama = nodo.querySelector(':scope > .hijos-nodo');
+                    if (rama) guardarAbiertos(rama.id);
+                }
+            }
+            actualizarGrupos();
+            enviar();
+        });
     });
-
-    // Al cargar: un término padre marcado implica sus subtérminos
-    document.querySelectorAll('.nodo[data-nodo="termino"]').forEach(function (nodo) {
-        if (casillaDe(nodo).checked) { propagar(nodo, true); }
-    });
+    const vista = document.getElementById('vistaTerminos');
+    if (vista) vista.addEventListener('change', enviar);
     actualizarGrupos();
+    document.querySelectorAll('.check-termino:checked').forEach(function (c) {
+        for (let rama = c.closest('.collapse'); rama; rama = rama.parentElement.closest('.collapse')) {
+            abrirRama(rama, true);
+        }
+    });
 
     // ---------- Buscador de cada árbol ----------
     const CLAVE_FILTRO = 'busqueda-filtro';

@@ -12,6 +12,7 @@
 
 <?php
 // Visitantes y usuarios no administradores solo ven «Búsqueda» y «Grafo» (solo lectura)
+$esInformacion = $rutaActual === 'explorar' && ($_GET['a'] ?? 'index') === 'informacion';
 $menu = ['explorar' => ['Búsqueda', 'bi-search'], 'grafo' => ['Grafo', 'bi-share']];
 if ($usuarioActual && $usuarioActual['esAdministrador']) {
     $menu += [
@@ -37,11 +38,16 @@ if ($usuarioActual && $usuarioActual['esAdministrador']) {
             <ul class="navbar-nav me-auto">
                 <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]): ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $rutaActual === $menuRuta ? 'active' : '' ?>" href="<?= url($menuRuta) ?>">
+                        <a class="nav-link <?= $rutaActual === $menuRuta && !$esInformacion ? 'active' : '' ?>" href="<?= url($menuRuta) ?>">
                             <i class="bi <?= $menuIcono ?>"></i> <?= e($menuTexto) ?>
                         </a>
                     </li>
                 <?php endforeach; ?>
+                <li class="nav-item">
+                    <a class="nav-link <?= $esInformacion ? 'active' : '' ?>" href="<?= e(url('explorar', 'informacion')) ?>">
+                        <i class="bi bi-info-circle"></i> Información y estructura
+                    </a>
+                </li>
             </ul>
             <div class="d-flex align-items-center gap-2">
                 <?php if ($usuarioActual): ?>

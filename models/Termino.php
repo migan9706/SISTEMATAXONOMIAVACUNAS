@@ -57,7 +57,7 @@ class Termino extends Model
     {
         $resultado = [];
         $actual = $padres[$id] ?? null;
-        while ($actual !== null && !isset($resultado[$actual])) {
+        while ($actual !== null && $actual !== $id && !isset($resultado[$actual])) {
             $resultado[$actual] = $actual;
             $actual = $padres[$actual] ?? null;
         }
