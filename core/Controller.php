@@ -120,6 +120,8 @@ abstract class Controller
                 return 'El registro relacionado que seleccionaste no existe.';
             case 1062:
                 return 'Ya existe un registro con esa clave.';
+            case 1644: // SIGNAL de un trigger: el mensaje ya está escrito para el usuario
+                return (string)$e->errorInfo[2];
             default:
                 return 'Error de base de datos: ' . $e->getMessage();
         }

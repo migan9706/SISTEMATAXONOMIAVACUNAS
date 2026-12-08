@@ -11,8 +11,12 @@
 <body class="tema-salud <?= $usuarioActual ? '' : 'visitante' ?> ruta-<?= e($rutaActual) ?>">
 
 <?php
-// Visitantes y usuarios no administradores solo ven «Búsqueda» y «Grafo» (solo lectura)
-$menu = ['explorar' => ['Búsqueda', 'bi-search'], 'grafo' => ['Grafo', 'bi-share']];
+// Visitantes y usuarios no administradores solo ven «Búsqueda», «Información y estructura» y «Grafo» (solo lectura)
+$menu = [
+    'explorar'    => ['Búsqueda', 'bi-search'],
+    'informacion' => ['Información y estructura', 'bi-info-circle'],
+    'grafo'       => ['Grafo', 'bi-share'],
+];
 if ($usuarioActual && $usuarioActual['esAdministrador']) {
     $menu += [
         'taxonomia'      => ['Taxonomías', 'bi-diagram-3'],
@@ -64,7 +68,7 @@ if ($usuarioActual && $usuarioActual['esAdministrador']) {
 
 <main class="container py-4">
     <?php if ($flash): ?>
-        <div class="alert alert-<?= e($flash['tipo']) ?> alert-dismissible fade show" role="alert">
+        <div class="alert alert-<?= e($flash['tipo']) ?> alert-dismissible fade show" role="alert" data-autocerrar="4000">
             <?= e($flash['mensaje']) ?>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
         </div>

@@ -27,6 +27,12 @@
                 <input type="text" class="form-control" id="NOMBRE_FACETA" name="NOMBRE_FACETA"
                        value="<?= old($registro, 'NOMBRE_FACETA') ?>" maxlength="255" required autofocus>
             </div>
+            <div class="mb-3">
+                <label for="DESCRIPCION" class="form-label">Descripción <span class="text-muted">(opcional)</span></label>
+                <textarea class="form-control" id="DESCRIPCION" name="DESCRIPCION" rows="4"
+                          maxlength="<?= Faceta::MAX_DESCRIPCION ?>"><?= old($registro, 'DESCRIPCION') ?></textarea>
+                <div class="form-text">Máximo <?= Faceta::MAX_DESCRIPCION ?> caracteres.</div>
+            </div>
             <div class="mb-4">
                 <label for="taxonomia_idtaxonomia" class="form-label">Taxonomía</label>
                 <select class="form-select" id="taxonomia_idtaxonomia" name="taxonomia_idtaxonomia" required>

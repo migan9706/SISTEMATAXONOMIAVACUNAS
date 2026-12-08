@@ -3,12 +3,61 @@ class Taxonomia extends Model
 {
     protected string $tabla = 'taxonomia';
     protected array $pk = ['idtaxonomia'];
+    // esPrincipal no se incluye a propósito: no se puede cambiar desde los formularios
     protected array $campos = ['idtaxonomia', 'NOMBRE_TAXONOMIA'];
     protected bool $autoIncremento = true;
+
+    /** Palabra que se debe escribir para confirmar la eliminación */
+    public const PALABRA_CONFIRMACION = 'confirmar';
 
     public function all(): array
     {
         return $this->db->query('SELECT * FROM `taxonomia` ORDER BY `NOMBRE_TAXONOMIA`')->fetchAll();
+    }
+
+    /**
+     * Taxonomías con el número de elementos que dependen de cada una:
+     * 'totalFacetas', 'totalTerminos' y 'totalRelaciones' (término ↔ objeto).
+     * La principal aparece primero. Con $id devuelve solo esa taxonomía.
+     */
+    public function conDependencias(?int $id = null): array
+    {
+        $sql = 'SELECT t.idtaxonomia, t.NOMBRE_TAXONOMIA, t.esPrincipal,
+                       COUNT(DISTINCT f.idfaceta)   AS totalFacetas,
+                       COUNT(DISTINCT te.idtermino) AS totalTerminos,
+                       COUNT(r.objeto_idobjeto)     AS totalRelaciones
+                FROM `taxonomia` t
+                LEFT JOIN `faceta` f ON f.taxonomia_idtaxonomia = t.idtaxonomia
+                LEFT JOIN `termino` te ON te.faceta_idfaceta = f.idfaceta
+                LEFT JOIN `termino_has_objeto` r ON r.termino_idtermino = te.idtermino'
+             . ($id !== null ? ' WHERE t.idtaxonomia = ?' : '')
+             . ' GROUP BY t.idtaxonomia, t.NOMBRE_TAXONOMIA, t.esPrincipal
+                ORDER BY t.esPrincipal DESC, t.NOMBRE_TAXONOMIA';
+        $st = $this->db->prepare($sql);
+        $st->execute($id !== null ? [$id] : []);
+        return $st->fetchAll();
+    }
+
+    /**
+     * Motivo por el que la taxonomía no se puede eliminar, o null si cumple las restricciones.
+     * $taxonomia: una fila de conDependencias(). La usan el servidor (al eliminar) y la vista.
+     */
+    public static function motivoNoEliminable(array $taxonomia): ?string
+    {
+        if (!empty($taxonomia['esPrincipal'])) {
+            return 'La taxonomía principal no se puede eliminar.';
+        }
+        if ($taxonomia['totalFacetas'] || $taxonomia['totalTerminos'] || $taxonomia['totalRelaciones']) {
+            return sprintf(
+                'No se puede eliminar «%s» porque tiene elementos dependientes (facetas: %d, términos: %d, '
+                . 'relaciones con objetos: %d). Elimínalos o muévelos primero.',
+                $taxonomia['NOMBRE_TAXONOMIA'],
+                $taxonomia['totalFacetas'],
+                $taxonomia['totalTerminos'],
+                $taxonomia['totalRelaciones']
+            );
+        }
+        return null;
     }
 
     /**
