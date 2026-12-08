@@ -9,7 +9,6 @@ foreach ($objeto['terminos'] as $faceta => $terminos) {
         $te['heredado'] ? $totalGenerales++ : $totalAsignados++;
     }
 }
-ksort($porTaxonomia, SORT_NATURAL | SORT_FLAG_CASE);
 ?>
 <style>
     .lista-terminos { list-style: none; padding-left: 0; margin-bottom: 0; }
