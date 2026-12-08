@@ -16,6 +16,7 @@ $consultaActual = http_build_query(array_filter([
 ]));
 
 $parteIncluir = '';
+
 if ($nombresTerminos) {
     $parteIncluir = $todasMarcadas
         ? 'Todas las etiquetas'
@@ -27,10 +28,13 @@ if ($nombresTerminos) {
 }
 
 $parteExcluir = '';
+
 if ($nombresExcluidos) {
     $parteExcluir = 'NOT (' .
-        ($todasExcluidas ? 'Todas las etiquetas' : implode(' OR ', $nombresExcluidos)) .
-    ')';
+        ($todasExcluidas
+            ? 'Todas las etiquetas'
+            : implode(' OR ', $nombresExcluidos)
+        ) . ')';
 }
 
 $expresion = implode(' AND ', array_filter([
@@ -61,11 +65,13 @@ $pintarTerminos = function (
                 <div class="d-flex align-items-center">
 
                     <?php if ($tieneHijos): ?>
-                        <button class="btn-toggle-arbol" type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#<?= $pref ?>ter<?= $idTe ?>"
-                                aria-expanded="false"
-                                aria-label="Expandir o contraer término">
+                        <button
+                            class="btn-toggle-arbol"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#<?= $pref ?>ter<?= $idTe ?>"
+                            aria-expanded="false"
+                            aria-label="Expandir o contraer término">
                             <i class="bi bi-chevron-down"></i>
                         </button>
                     <?php else: ?>
@@ -73,29 +79,34 @@ $pintarTerminos = function (
                     <?php endif; ?>
 
                     <div class="form-check mb-0">
-                        <input class="form-check-input check-termino"
-                               type="checkbox"
-                               name="<?= $campo ?>[]"
-                               value="<?= $idTe ?>"
-                               id="<?= $pref ?>te<?= $idTe ?>"
-                               <?= isset($marcado[$idTe]) ? 'checked' : '' ?>>
+                        <input
+                            class="form-check-input check-termino"
+                            type="checkbox"
+                            name="<?= $campo ?>[]"
+                            value="<?= $idTe ?>"
+                            id="<?= $pref ?>te<?= $idTe ?>"
+                            <?= isset($marcado[$idTe]) ? 'checked' : '' ?>>
 
-                        <label class="form-check-label small <?= $tieneHijos ? 'fw-semibold' : '' ?>"
-                               for="<?= $pref ?>te<?= $idTe ?>">
+                        <label
+                            class="form-check-label small <?= $tieneHijos ? 'fw-semibold' : '' ?>"
+                            for="<?= $pref ?>te<?= $idTe ?>">
                             <?= e($te['NOMBRE']) ?>
                         </label>
                     </div>
                 </div>
 
-                <span class="badge rounded-pill text-bg-light border"
-                      title="<?= $titulo ?>">
+                <span
+                    class="badge rounded-pill text-bg-light border"
+                    title="<?= $titulo ?>">
                     <?= (int)$te['totalObjetos'] ?>
                 </span>
             </div>
 
             <?php if ($tieneHijos): ?>
-                <div class="collapse nivel-subtermino hijos-nodo"
-                     id="<?= $pref ?>ter<?= $idTe ?>">
+                <div
+                    class="collapse nivel-subtermino hijos-nodo"
+                    id="<?= $pref ?>ter<?= $idTe ?>">
+
                     <?php
                     $pintarTerminos(
                         $te['hijos'],
@@ -131,29 +142,34 @@ $pintarArbol = function (
         <div class="mb-2 nodo" data-nodo="taxonomia">
             <div class="cabecera-nodo d-flex align-items-center">
 
-                <button class="btn-toggle-arbol" type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#<?= $idTax ?>"
-                        aria-expanded="<?= $abrirRaiz ? 'true' : 'false' ?>"
-                        aria-label="Expandir o contraer taxonomía">
+                <button
+                    class="btn-toggle-arbol"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#<?= $idTax ?>"
+                    aria-expanded="<?= $abrirRaiz ? 'true' : 'false' ?>"
+                    aria-label="Expandir o contraer taxonomía">
                     <i class="bi bi-chevron-down"></i>
                 </button>
 
                 <div class="form-check mb-0">
-                    <input class="form-check-input check-grupo"
-                           type="checkbox"
-                           id="c<?= $idTax ?>">
+                    <input
+                        class="form-check-input check-grupo"
+                        type="checkbox"
+                        id="c<?= $idTax ?>">
 
-                    <label class="form-check-label fw-semibold"
-                           for="c<?= $idTax ?>">
+                    <label
+                        class="form-check-label fw-semibold"
+                        for="c<?= $idTax ?>">
                         <i class="bi bi-diagram-3"></i>
                         <?= e($tax['NOMBRE_TAXONOMIA']) ?>
                     </label>
                 </div>
             </div>
 
-            <div class="collapse nivel-faceta hijos-nodo mt-1<?= $abrirRaiz ? ' show' : '' ?>"
-                 id="<?= $idTax ?>">
+            <div
+                class="collapse nivel-faceta hijos-nodo mt-1<?= $abrirRaiz ? ' show' : '' ?>"
+                id="<?= $idTax ?>">
 
                 <?php if (!$tax['facetas']): ?>
                     <p class="small text-muted mb-1">
@@ -178,36 +194,41 @@ $pintarArbol = function (
 
                             <div class="d-flex align-items-center">
 
-                                <button class="btn-toggle-arbol" type="button"
-                                        data-bs-toggle="collapse"
-                                        data-bs-target="#<?= $idFac ?>"
-                                        aria-expanded="false"
-                                        aria-label="Expandir o contraer faceta">
+                                <button
+                                    class="btn-toggle-arbol"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#<?= $idFac ?>"
+                                    aria-expanded="false"
+                                    aria-label="Expandir o contraer faceta">
                                     <i class="bi bi-chevron-down"></i>
                                 </button>
 
                                 <div class="form-check mb-0">
-                                    <input class="form-check-input check-grupo"
-                                           type="checkbox"
-                                           id="c<?= $idFac ?>">
+                                    <input
+                                        class="form-check-input check-grupo"
+                                        type="checkbox"
+                                        id="c<?= $idFac ?>">
 
-                                    <label class="form-check-label"
-                                           for="c<?= $idFac ?>">
+                                    <label
+                                        class="form-check-label"
+                                        for="c<?= $idFac ?>">
                                         <i class="bi bi-layers"></i>
                                         <?= e($f['NOMBRE_FACETA']) ?>
                                     </label>
                                 </div>
                             </div>
 
-                            <span class="badge rounded-pill text-bg-light border"
-                                  title="Vacunas distintas clasificadas en esta faceta">
+                            <span
+                                class="badge rounded-pill text-bg-light border"
+                                title="Vacunas distintas clasificadas en esta faceta">
                                 <?= $totalFaceta ?>
                             </span>
-
                         </div>
 
-                        <div class="collapse nivel-termino hijos-nodo"
-                             id="<?= $idFac ?>">
+                        <div
+                            class="collapse nivel-termino hijos-nodo"
+                            id="<?= $idFac ?>">
 
                             <?php if (!$f['terminos']): ?>
                                 <p class="small text-muted mb-0">
@@ -270,12 +291,24 @@ $pintarArbol = function (
 
     .panel-filtros .nivel-termino {
         margin-left: .45rem;
+        padding-top: .25rem;
     }
 
     .panel-filtros .nivel-subtermino {
         border-left: 1px dashed var(--bs-border-color);
         margin-left: .6rem;
         padding-left: .5rem;
+        padding-top: .2rem;
+    }
+
+    .panel-filtros .nodo[data-nodo="faceta"] > .hijos-nodo,
+    .panel-filtros .nodo[data-nodo="termino"] > .hijos-nodo {
+        margin-top: .25rem;
+    }
+
+    .panel-filtros .nivel-termino > .nodo + .nodo,
+    .panel-filtros .nivel-subtermino > .nodo + .nodo {
+        margin-top: .18rem;
     }
 
     .panel-filtros .espacio-toggle {
@@ -328,9 +361,35 @@ $pintarArbol = function (
     #listaResultados {
         scroll-margin-top: 6rem;
     }
+
+    #paginacionResultados .pagination {
+        --bs-pagination-color: var(--salud-primario);
+        --bs-pagination-bg: var(--salud-superficie);
+        --bs-pagination-border-color: var(--salud-borde);
+
+        --bs-pagination-hover-color: var(--salud-primario-osc);
+        --bs-pagination-hover-bg: var(--salud-primario-claro);
+        --bs-pagination-hover-border-color: var(--salud-borde);
+
+        --bs-pagination-focus-color: var(--salud-primario-osc);
+        --bs-pagination-focus-bg: var(--salud-primario-claro);
+        --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(var(--salud-primario-rgb), .2);
+
+        --bs-pagination-active-color: #fff;
+        --bs-pagination-active-bg: var(--salud-primario);
+        --bs-pagination-active-border-color: var(--salud-primario);
+
+        --bs-pagination-disabled-color: var(--salud-texto-suave);
+        --bs-pagination-disabled-bg: var(--salud-fondo);
+        --bs-pagination-disabled-border-color: var(--salud-borde);
+    }
 </style>
 
-<form method="get" action="index.php" id="formBusqueda" autocomplete="off">
+<form method="get"
+      action="index.php"
+      id="formBusqueda"
+      autocomplete="off">
+
     <input type="hidden" name="c" value="explorar">
 
     <div class="row g-4">
@@ -356,16 +415,18 @@ $pintarArbol = function (
             <?php endif; ?>
 
             <div class="input-group input-group-lg mb-3 shadow-sm">
+
                 <span class="input-group-text bg-body">
                     <i class="bi bi-search"></i>
                 </span>
 
-                <input type="search"
-                       class="form-control"
-                       name="q"
-                       value="<?= e($texto) ?>"
-                       placeholder="Buscar por nombre de objeto o término…"
-                       aria-label="Buscar">
+                <input
+                    type="search"
+                    class="form-control"
+                    name="q"
+                    value="<?= e($texto) ?>"
+                    placeholder="Buscar por nombre de objeto o término…"
+                    aria-label="Buscar">
 
                 <button class="btn btn-primary" type="submit">
                     Buscar
@@ -382,18 +443,22 @@ $pintarArbol = function (
 
                     <div class="d-flex align-items-center flex-wrap gap-2">
 
-                        <button type="button"
-                                class="btn btn-sm btn-outline-secondary"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalAyudaEtiquetas"
-                                aria-label="Consultar el significado de las etiquetas">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalAyudaEtiquetas"
+                            aria-label="Consultar el significado de las etiquetas">
+
                             <i class="bi bi-info-circle"></i>
                             Etiquetas
                         </button>
 
                         <?php if ($seleccion || $exclusion): ?>
-                            <a href="<?= e(url('explorar', 'index', $texto !== '' ? ['q' => $texto] : [])) ?>"
-                               class="btn btn-sm btn-link js-limpiar-filtros">
+                            <a
+                                href="<?= e(url('explorar', 'index', $texto !== '' ? ['q' => $texto] : [])) ?>"
+                                class="btn btn-sm btn-link js-limpiar-filtros">
+
                                 <i class="bi bi-x-circle"></i>
                                 Limpiar filtros
                             </a>
@@ -403,6 +468,7 @@ $pintarArbol = function (
                 </div>
 
                 <?php if ($expresion !== '' || $texto !== ''): ?>
+
                     <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
 
                         <?php if ($expresion !== ''): ?>
@@ -422,6 +488,7 @@ $pintarArbol = function (
                         <?php endif; ?>
 
                     </div>
+
                 <?php else: ?>
                     <div class="mb-3"></div>
                 <?php endif; ?>
@@ -438,17 +505,19 @@ $pintarArbol = function (
                 <div class="row g-3" id="listaResultados">
 
                     <?php foreach ($resultados as $o): ?>
+
                         <div class="col-lg-6 js-resultado">
                             <div class="card shadow-sm h-100">
                                 <div class="card-body">
 
                                     <h2 class="h6 card-title mb-3">
-                                        <a href="<?= e(url('explorar', 'ver', [
-                                            'id' => $o['idobjeto'],
-                                            'volver' => $consultaActual
-                                        ])) ?>"
-                                           class="text-decoration-none link-ver-objeto"
-                                           title="Ver descripción y todos sus términos">
+                                        <a
+                                            href="<?= e(url('explorar', 'ver', [
+                                                'id' => $o['idobjeto'],
+                                                'volver' => $consultaActual
+                                            ])) ?>"
+                                            class="text-decoration-none link-ver-objeto"
+                                            title="Ver descripción y todos sus términos">
 
                                             <i class="bi bi-syringe text-primary"></i>
                                             <?= e($o['NOMBRE_OBJETO']) ?>
@@ -463,13 +532,18 @@ $pintarArbol = function (
                                     <?php endif; ?>
 
                                     <?php foreach ($o['terminos'] as $faceta => $terminos): ?>
+
                                         <div class="small mb-1">
+
                                             <span class="text-muted">
                                                 <?= e($faceta) ?>:
                                             </span>
 
                                             <?php foreach ($terminos as $te):
-                                                $clase = isset($marcadoIncluir[$te['idtermino']])
+
+                                                $clase = isset(
+                                                    $marcadoIncluir[$te['idtermino']]
+                                                )
                                                     ? 'text-bg-primary'
                                                     : 'text-bg-light border';
 
@@ -478,45 +552,53 @@ $pintarArbol = function (
                                                 }
                                                 ?>
 
-                                                <span class="badge rounded-pill <?= $clase ?>"
-                                                      title="<?= $te['heredado']
-                                                          ? 'Término general: le corresponde por sus subtérminos'
-                                                          : 'Término asignado' ?>">
+                                                <span
+                                                    class="badge rounded-pill <?= $clase ?>"
+                                                    title="<?= $te['heredado']
+                                                        ? 'Término general: le corresponde por sus subtérminos'
+                                                        : 'Término asignado' ?>">
                                                     <?= e($te['NOMBRE']) ?>
                                                 </span>
 
                                             <?php endforeach; ?>
+
                                         </div>
+
                                     <?php endforeach; ?>
 
                                 </div>
                             </div>
                         </div>
+
                     <?php endforeach; ?>
 
                 </div>
 
-                <nav id="paginacionResultados"
-                     class="mt-4"
-                     aria-label="Páginas de resultados"
-                     hidden>
+                <nav
+                    id="paginacionResultados"
+                    class="mt-4"
+                    aria-label="Páginas de resultados"
+                    hidden>
 
                     <ul class="pagination pagination-sm justify-content-center flex-wrap gap-1 mb-0"></ul>
                 </nav>
 
             </div>
 
-            <span id="estadoResultados"
-                  class="visually-hidden"
-                  role="status"
-                  aria-live="polite"></span>
+            <span
+                id="estadoResultados"
+                class="visually-hidden"
+                role="status"
+                aria-live="polite">
+            </span>
 
         </div>
 
         <aside class="col-12 col-lg-5 col-xl-4 order-1">
 
-            <div class="card shadow-sm panel-filtros sticky-top"
-                 style="top: 1rem; z-index: 1;">
+            <div
+                class="card shadow-sm panel-filtros sticky-top"
+                style="top: 1rem; z-index: 1;">
 
                 <div class="card-header fw-semibold">
                     <i class="bi bi-funnel"></i>
@@ -534,28 +616,35 @@ $pintarArbol = function (
                                 1. Incluir términos
                             </span>
 
-                            <span class="badge text-bg-primary" id="contadorIncluir">
+                            <span
+                                class="badge text-bg-primary"
+                                id="contadorIncluir">
                                 <?= count($seleccion) ?> marcado(s)
                             </span>
                         </div>
 
-                        <div class="btn-group w-100 mb-1"
-                             role="group"
-                             aria-label="Combinar términos incluidos">
+                        <div
+                            class="btn-group w-100 mb-1"
+                            role="group"
+                            aria-label="Combinar términos incluidos">
 
                             <?php foreach (['OR', 'AND'] as $op): ?>
-                                <input type="radio"
-                                       class="btn-check"
-                                       name="op"
-                                       id="op<?= $op ?>"
-                                       value="<?= $op ?>"
-                                       autocomplete="off"
-                                       <?= $operador === $op ? 'checked' : '' ?>>
 
-                                <label class="btn btn-sm btn-outline-primary fw-semibold"
-                                       for="op<?= $op ?>">
+                                <input
+                                    type="radio"
+                                    class="btn-check"
+                                    name="op"
+                                    id="op<?= $op ?>"
+                                    value="<?= $op ?>"
+                                    autocomplete="off"
+                                    <?= $operador === $op ? 'checked' : '' ?>>
+
+                                <label
+                                    class="btn btn-sm btn-outline-primary fw-semibold"
+                                    for="op<?= $op ?>">
                                     <?= $op ?>
                                 </label>
+
                             <?php endforeach; ?>
 
                         </div>
@@ -565,24 +654,33 @@ $pintarArbol = function (
                         </div>
 
                         <div class="input-group input-group-sm mb-2">
+
                             <span class="input-group-text bg-body">
                                 <i class="bi bi-search"></i>
                             </span>
 
-                            <input type="search"
-                                   class="form-control buscador-arbol"
-                                   data-arbol="arbolIncluir"
-                                   placeholder="Buscar término en el árbol…"
-                                   aria-label="Buscar término en el árbol">
+                            <input
+                                type="search"
+                                class="form-control buscador-arbol"
+                                data-arbol="arbolIncluir"
+                                placeholder="Buscar término en el árbol…"
+                                aria-label="Buscar término en el árbol">
                         </div>
 
-                        <p class="small text-muted fst-italic mb-1 d-none sin-coincidencias"
-                           data-arbol="arbolIncluir">
+                        <p
+                            class="small text-muted fst-italic mb-1 d-none sin-coincidencias"
+                            data-arbol="arbolIncluir">
                             Ningún término coincide.
                         </p>
 
                         <div class="arbol" id="arbolIncluir">
-                            <?php $pintarArbol('t', 'i', $marcadoIncluir); ?>
+                            <?php
+                            $pintarArbol(
+                                't',
+                                'i',
+                                $marcadoIncluir
+                            );
+                            ?>
                         </div>
 
                     </div>
@@ -596,7 +694,9 @@ $pintarArbol = function (
                                 2. Excluir (NOT)
                             </span>
 
-                            <span class="badge text-bg-danger" id="contadorExcluir">
+                            <span
+                                class="badge text-bg-danger"
+                                id="contadorExcluir">
                                 <?= count($exclusion) ?> marcado(s)
                             </span>
                         </div>
@@ -607,55 +707,70 @@ $pintarArbol = function (
                         </div>
 
                         <div class="input-group input-group-sm mb-2">
+
                             <span class="input-group-text bg-body">
                                 <i class="bi bi-search"></i>
                             </span>
 
-                            <input type="search"
-                                   class="form-control buscador-arbol"
-                                   data-arbol="arbolExcluir"
-                                   placeholder="Buscar término en el árbol…"
-                                   aria-label="Buscar término en el árbol">
+                            <input
+                                type="search"
+                                class="form-control buscador-arbol"
+                                data-arbol="arbolExcluir"
+                                placeholder="Buscar término en el árbol…"
+                                aria-label="Buscar término en el árbol">
                         </div>
 
-                        <p class="small text-muted fst-italic mb-1 d-none sin-coincidencias"
-                           data-arbol="arbolExcluir">
+                        <p
+                            class="small text-muted fst-italic mb-1 d-none sin-coincidencias"
+                            data-arbol="arbolExcluir">
                             Ningún término coincide.
                         </p>
 
                         <div class="arbol" id="arbolExcluir">
-                            <?php $pintarArbol('x', 'x', $marcadoExcluir); ?>
+                            <?php
+                            $pintarArbol(
+                                'x',
+                                'x',
+                                $marcadoExcluir
+                            );
+                            ?>
                         </div>
 
                     </div>
 
                 </div>
-            </div>
 
+            </div>
         </aside>
 
     </div>
 </form>
 
-<div class="modal fade"
-     id="modalAyudaEtiquetas"
-     tabindex="-1"
-     aria-labelledby="tituloAyudaEtiquetas"
-     aria-hidden="true">
+<div
+    class="modal fade"
+    id="modalAyudaEtiquetas"
+    tabindex="-1"
+    aria-labelledby="tituloAyudaEtiquetas"
+    aria-hidden="true">
 
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
 
             <div class="modal-header">
-                <h2 class="modal-title fs-5" id="tituloAyudaEtiquetas">
+
+                <h2
+                    class="modal-title fs-5"
+                    id="tituloAyudaEtiquetas">
                     <i class="bi bi-info-circle text-primary"></i>
                     ¿Qué significan las etiquetas?
                 </h2>
 
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal"
-                        aria-label="Cerrar"></button>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
+                </button>
             </div>
 
             <div class="modal-body">
@@ -667,6 +782,7 @@ $pintarArbol = function (
                 </p>
 
                 <div class="mb-3">
+
                     <span class="badge rounded-pill text-bg-light border">
                         Asignado
                     </span>
@@ -681,6 +797,7 @@ $pintarArbol = function (
                 </div>
 
                 <div class="mb-3">
+
                     <span class="badge rounded-pill text-bg-light border fw-normal fst-italic opacity-75">
                         General
                     </span>
@@ -695,6 +812,7 @@ $pintarArbol = function (
                 </div>
 
                 <div>
+
                     <span class="badge rounded-pill text-bg-primary">
                         Marcado
                     </span>
@@ -711,9 +829,10 @@ $pintarArbol = function (
             </div>
 
             <div class="modal-footer">
-                <button type="button"
-                        class="btn btn-primary"
-                        data-bs-dismiss="modal">
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    data-bs-dismiss="modal">
                     Entendido
                 </button>
             </div>
@@ -754,8 +873,13 @@ $pintarArbol = function (
 
     const abiertos = leerAbiertos() ?? iniciales;
 
-    document.querySelectorAll('.panel-filtros .collapse').forEach(function (rama) {
-        abrirRama(rama, abiertos.includes(rama.id));
+    document.querySelectorAll(
+        '.panel-filtros .collapse'
+    ).forEach(function (rama) {
+        abrirRama(
+            rama,
+            abiertos.includes(rama.id)
+        );
     });
 
     function guardarAbiertos() {
@@ -764,7 +888,9 @@ $pintarArbol = function (
         }
 
         const ids = Array.from(
-            document.querySelectorAll('.panel-filtros .collapse.show')
+            document.querySelectorAll(
+                '.panel-filtros .collapse.show'
+            )
         ).map(function (rama) {
             return rama.id;
         });
@@ -778,8 +904,15 @@ $pintarArbol = function (
     }
 
     arboles.forEach(function (arbol) {
-        arbol.addEventListener('shown.bs.collapse', guardarAbiertos);
-        arbol.addEventListener('hidden.bs.collapse', guardarAbiertos);
+        arbol.addEventListener(
+            'shown.bs.collapse',
+            guardarAbiertos
+        );
+
+        arbol.addEventListener(
+            'hidden.bs.collapse',
+            guardarAbiertos
+        );
     });
 
     function casillaDe(nodo) {
@@ -808,9 +941,11 @@ $pintarArbol = function (
             const casilla = casillaDe(nodo);
             const hijos = terminosDe(nodo);
 
-            const marcados = Array.from(hijos).filter(function (hijo) {
-                return hijo.checked;
-            }).length;
+            const marcados = Array.from(hijos).filter(
+                function (hijo) {
+                    return hijo.checked;
+                }
+            ).length;
 
             if (casilla.classList.contains('check-grupo')) {
                 casilla.disabled = hijos.length === 0;
@@ -826,8 +961,13 @@ $pintarArbol = function (
         });
     }
 
-    const resultados = document.getElementById('resultadosBusqueda');
-    const estadoResultados = document.getElementById('estadoResultados');
+    const resultados = document.getElementById(
+        'resultadosBusqueda'
+    );
+
+    const estadoResultados = document.getElementById(
+        'estadoResultados'
+    );
 
     let peticionActual = null;
     let numeroPeticion = 0;
@@ -841,6 +981,7 @@ $pintarArbol = function (
         );
 
         const total = tarjetas.length;
+
         const paginas = Math.max(
             1,
             Math.ceil(total / TAMANO_PAGINA)
@@ -861,7 +1002,9 @@ $pintarArbol = function (
             );
         });
 
-        const resumen = resultados.querySelector('#resumenPaginacion');
+        const resumen = resultados.querySelector(
+            '#resumenPaginacion'
+        );
 
         if (resumen) {
             resumen.textContent = total === 0
@@ -875,12 +1018,15 @@ $pintarArbol = function (
                     ' resultados';
         }
 
-        const navegacion = resultados.querySelector('#paginacionResultados');
+        const navegacion = resultados.querySelector(
+            '#paginacionResultados'
+        );
 
         if (navegacion) {
             navegacion.hidden = paginas <= 1;
 
             const lista = navegacion.querySelector('ul');
+
             lista.replaceChildren();
 
             if (paginas > 1) {
@@ -908,11 +1054,17 @@ $pintarArbol = function (
                     control.disabled = deshabilitado;
 
                     if (etiqueta) {
-                        control.setAttribute('aria-label', etiqueta);
+                        control.setAttribute(
+                            'aria-label',
+                            etiqueta
+                        );
                     }
 
                     if (activo) {
-                        control.setAttribute('aria-current', 'page');
+                        control.setAttribute(
+                            'aria-current',
+                            'page'
+                        );
                     }
 
                     elemento.appendChild(control);
@@ -921,9 +1073,11 @@ $pintarArbol = function (
 
                 function puntos() {
                     const elemento = document.createElement('li');
+
                     elemento.className = 'page-item disabled';
 
                     const texto = document.createElement('span');
+
                     texto.className = 'page-link';
                     texto.textContent = '…';
 
@@ -942,6 +1096,7 @@ $pintarArbol = function (
                 let anterior = 0;
 
                 for (let i = 1; i <= paginas; i++) {
+
                     if (
                         paginas > 7 &&
                         i !== 1 &&
@@ -977,7 +1132,9 @@ $pintarArbol = function (
         }
 
         if (desplazar) {
-            const lista = resultados.querySelector('#listaResultados');
+            const lista = resultados.querySelector(
+                '#listaResultados'
+            );
 
             if (lista) {
                 lista.scrollIntoView({
@@ -988,36 +1145,55 @@ $pintarArbol = function (
         }
     }
 
-    resultados.addEventListener('click', function (evento) {
-        const control = evento.target.closest('button[data-pagina]');
+    resultados.addEventListener(
+        'click',
+        function (evento) {
 
-        if (!control) {
-            return;
+            const control = evento.target.closest(
+                'button[data-pagina]'
+            );
+
+            if (!control) {
+                return;
+            }
+
+            mostrarPagina(
+                Number(control.dataset.pagina),
+                true
+            );
         }
-
-        mostrarPagina(
-            Number(control.dataset.pagina),
-            true
-        );
-    });
+    );
 
     function actualizarIndicadores() {
-        document.getElementById('contadorIncluir').textContent =
-            form.querySelectorAll('input[name="t[]"]:checked').length +
-            ' marcado(s)';
+        document.getElementById(
+            'contadorIncluir'
+        ).textContent =
+            form.querySelectorAll(
+                'input[name="t[]"]:checked'
+            ).length + ' marcado(s)';
 
-        document.getElementById('contadorExcluir').textContent =
-            form.querySelectorAll('input[name="x[]"]:checked').length +
-            ' marcado(s)';
+        document.getElementById(
+            'contadorExcluir'
+        ).textContent =
+            form.querySelectorAll(
+                'input[name="x[]"]:checked'
+            ).length + ' marcado(s)';
 
-        document.getElementById('ayudaOperador').innerHTML =
-            form.querySelector('input[name="op"]:checked').value === 'AND'
+        document.getElementById(
+            'ayudaOperador'
+        ).innerHTML =
+            form.querySelector(
+                'input[name="op"]:checked'
+            ).value === 'AND'
                 ? 'Objetos que tienen <strong>todos</strong> los términos marcados.'
                 : 'Objetos que tienen <strong>al menos uno</strong> de los términos marcados.';
     }
 
     function direccionActual() {
-        const url = new URL(form.action, location.href);
+        const url = new URL(
+            form.action,
+            location.href
+        );
 
         url.search = new URLSearchParams(
             new FormData(form)
@@ -1026,7 +1202,10 @@ $pintarArbol = function (
         return url;
     }
 
-    async function actualizarResultados(url, agregarHistorial = true) {
+    async function actualizarResultados(
+        url,
+        agregarHistorial = true
+    ) {
         const numero = ++numeroPeticion;
 
         if (peticionActual) {
@@ -1035,8 +1214,13 @@ $pintarArbol = function (
 
         peticionActual = new AbortController();
 
-        resultados.setAttribute('aria-busy', 'true');
-        estadoResultados.textContent = 'Actualizando resultados';
+        resultados.setAttribute(
+            'aria-busy',
+            'true'
+        );
+
+        estadoResultados.textContent =
+            'Actualizando resultados';
 
         try {
             const respuesta = await fetch(url.href, {
@@ -1045,18 +1229,25 @@ $pintarArbol = function (
             });
 
             if (!respuesta.ok) {
-                throw new Error('HTTP ' + respuesta.status);
+                throw new Error(
+                    'HTTP ' + respuesta.status
+                );
             }
 
-            const documento = new DOMParser().parseFromString(
-                await respuesta.text(),
-                'text/html'
+            const documento = new DOMParser()
+                .parseFromString(
+                    await respuesta.text(),
+                    'text/html'
+                );
+
+            const contenido = documento.getElementById(
+                'resultadosBusqueda'
             );
 
-            const contenido = documento.getElementById('resultadosBusqueda');
-
             if (!contenido) {
-                throw new Error('Respuesta incompleta');
+                throw new Error(
+                    'Respuesta incompleta'
+                );
             }
 
             if (numero !== numeroPeticion) {
@@ -1067,13 +1258,22 @@ $pintarArbol = function (
 
             mostrarPagina(1);
 
-            if (agregarHistorial && url.href !== location.href) {
-                history.pushState(null, '', url.href);
+            if (
+                agregarHistorial &&
+                url.href !== location.href
+            ) {
+                history.pushState(
+                    null,
+                    '',
+                    url.href
+                );
             }
 
-            estadoResultados.textContent = 'Resultados actualizados';
+            estadoResultados.textContent =
+                'Resultados actualizados';
 
         } catch (error) {
+
             if (
                 error.name === 'AbortError' ||
                 numero !== numeroPeticion
@@ -1084,9 +1284,14 @@ $pintarArbol = function (
             location.assign(url.href);
 
         } finally {
+
             if (numero === numeroPeticion) {
                 peticionActual = null;
-                resultados.setAttribute('aria-busy', 'false');
+
+                resultados.setAttribute(
+                    'aria-busy',
+                    'false'
+                );
             }
         }
     }
@@ -1096,37 +1301,54 @@ $pintarArbol = function (
         actualizarResultados(direccionActual());
     }
 
-    document.querySelectorAll('.nodo').forEach(function (nodo) {
-        const casilla = casillaDe(nodo);
+    document.querySelectorAll('.nodo').forEach(
+        function (nodo) {
 
-        casilla.addEventListener('change', function () {
-            propagar(nodo, casilla.checked);
-            actualizarGrupos();
-            enviar();
-        });
-    });
+            const casilla = casillaDe(nodo);
+
+            casilla.addEventListener(
+                'change',
+                function () {
+
+                    propagar(
+                        nodo,
+                        casilla.checked
+                    );
+
+                    actualizarGrupos();
+                    enviar();
+                }
+            );
+        }
+    );
 
     document.querySelectorAll(
         '.check-termino, input[name="op"]'
     ).forEach(function (elemento) {
 
+        const nodo = elemento.closest('.nodo');
+
         if (
             elemento.closest('.cabecera-nodo') &&
-            elemento.closest('.nodo') &&
-            casillaDe(elemento.closest('.nodo')) === elemento
+            nodo &&
+            casillaDe(nodo) === elemento
         ) {
             return;
         }
 
-        elemento.addEventListener('change', function () {
-            actualizarGrupos();
-            enviar();
-        });
+        elemento.addEventListener(
+            'change',
+            function () {
+                actualizarGrupos();
+                enviar();
+            }
+        );
     });
 
     document.querySelectorAll(
         '.nodo[data-nodo="termino"]'
     ).forEach(function (nodo) {
+
         if (casillaDe(nodo).checked) {
             propagar(nodo, true);
         }
@@ -1137,7 +1359,9 @@ $pintarArbol = function (
     const CLAVE_FILTRO = 'busqueda-filtro';
 
     const buscadores = Array.from(
-        document.querySelectorAll('.buscador-arbol')
+        document.querySelectorAll(
+            '.buscador-arbol'
+        )
     );
 
     function filtrando() {
@@ -1155,21 +1379,25 @@ $pintarArbol = function (
     }
 
     function elementosDe(contenedor) {
-        return Array.from(contenedor.children).filter(
-            function (elemento) {
-                return elemento.querySelector(
-                    ':scope > .cabecera-nodo'
-                );
-            }
-        );
+        return Array.from(
+            contenedor.children
+        ).filter(function (elemento) {
+            return elemento.querySelector(
+                ':scope > .cabecera-nodo'
+            );
+        });
     }
 
     function abrirRama(rama, abrir) {
-        rama.classList.toggle('show', abrir);
+        rama.classList.toggle(
+            'show',
+            abrir
+        );
 
         document.querySelectorAll(
             '[data-bs-target="#' + rama.id + '"]'
         ).forEach(function (boton) {
+
             boton.setAttribute(
                 'aria-expanded',
                 abrir ? 'true' : 'false'
@@ -1177,7 +1405,11 @@ $pintarArbol = function (
         });
     }
 
-    function filtrarElemento(elemento, q, ancestroCoincide) {
+    function filtrarElemento(
+        elemento,
+        q,
+        ancestroCoincide
+    ) {
         const etiqueta = elemento.querySelector(
             ':scope > .cabecera-nodo label'
         );
@@ -1193,27 +1425,38 @@ $pintarArbol = function (
         let dentro = false;
 
         if (rama) {
-            elementosDe(rama).forEach(function (hijo) {
-                if (
-                    filtrarElemento(
-                        hijo,
-                        q,
-                        ancestroCoincide || propio
-                    )
-                ) {
-                    dentro = true;
+
+            elementosDe(rama).forEach(
+                function (hijo) {
+
+                    if (
+                        filtrarElemento(
+                            hijo,
+                            q,
+                            ancestroCoincide || propio
+                        )
+                    ) {
+                        dentro = true;
+                    }
                 }
-            });
+            );
 
             abrirRama(rama, dentro);
         }
 
         elemento.classList.toggle(
             'd-none',
-            !(ancestroCoincide || propio || dentro)
+            !(
+                ancestroCoincide ||
+                propio ||
+                dentro
+            )
         );
 
-        etiqueta.classList.toggle('coincide', propio);
+        etiqueta.classList.toggle(
+            'coincide',
+            propio
+        );
 
         return propio || dentro;
     }
@@ -1224,34 +1467,44 @@ $pintarArbol = function (
         );
 
         const aviso = document.querySelector(
-            '.sin-coincidencias[data-arbol="' + arbol.id + '"]'
+            '.sin-coincidencias[data-arbol="' +
+            arbol.id +
+            '"]'
         );
 
-        const q = normalizar(buscador.value);
+        const q = normalizar(
+            buscador.value
+        );
 
         if (q === '') {
-            arbol.querySelectorAll('.d-none').forEach(
-                function (elemento) {
-                    elemento.classList.remove('d-none');
-                }
-            );
 
-            arbol.querySelectorAll('.coincide').forEach(
-                function (elemento) {
-                    elemento.classList.remove('coincide');
-                }
-            );
+            arbol.querySelectorAll(
+                '.d-none'
+            ).forEach(function (elemento) {
+                elemento.classList.remove(
+                    'd-none'
+                );
+            });
 
-            const abiertosUsuario = leerAbiertos() ?? iniciales;
+            arbol.querySelectorAll(
+                '.coincide'
+            ).forEach(function (elemento) {
+                elemento.classList.remove(
+                    'coincide'
+                );
+            });
 
-            arbol.querySelectorAll('.collapse').forEach(
-                function (rama) {
-                    abrirRama(
-                        rama,
-                        abiertosUsuario.includes(rama.id)
-                    );
-                }
-            );
+            const abiertosUsuario =
+                leerAbiertos() ?? iniciales;
+
+            arbol.querySelectorAll(
+                '.collapse'
+            ).forEach(function (rama) {
+                abrirRama(
+                    rama,
+                    abiertosUsuario.includes(rama.id)
+                );
+            });
 
             aviso.classList.add('d-none');
             return;
@@ -1259,22 +1512,37 @@ $pintarArbol = function (
 
         let alguno = false;
 
-        elementosDe(arbol).forEach(function (elemento) {
-            if (filtrarElemento(elemento, q, false)) {
-                alguno = true;
+        elementosDe(arbol).forEach(
+            function (elemento) {
+                if (
+                    filtrarElemento(
+                        elemento,
+                        q,
+                        false
+                    )
+                ) {
+                    alguno = true;
+                }
             }
-        });
+        );
 
-        aviso.classList.toggle('d-none', alguno);
+        aviso.classList.toggle(
+            'd-none',
+            alguno
+        );
+
         arbol.scrollTop = 0;
     }
 
     function guardarFiltros() {
         const filtros = {};
 
-        buscadores.forEach(function (buscador) {
-            filtros[buscador.dataset.arbol] = buscador.value;
-        });
+        buscadores.forEach(
+            function (buscador) {
+                filtros[buscador.dataset.arbol] =
+                    buscador.value;
+            }
+        );
 
         try {
             sessionStorage.setItem(
@@ -1284,107 +1552,150 @@ $pintarArbol = function (
         } catch (e) {}
     }
 
-    buscadores.forEach(function (buscador) {
-        buscador.addEventListener('input', function () {
-            filtrarArbol(buscador);
-            guardarFiltros();
-        });
+    buscadores.forEach(
+        function (buscador) {
 
-        buscador.addEventListener('keydown', function (evento) {
-            if (evento.key === 'Enter') {
-                evento.preventDefault();
-            }
-        });
-    });
+            buscador.addEventListener(
+                'input',
+                function () {
+                    filtrarArbol(buscador);
+                    guardarFiltros();
+                }
+            );
+
+            buscador.addEventListener(
+                'keydown',
+                function (evento) {
+                    if (evento.key === 'Enter') {
+                        evento.preventDefault();
+                    }
+                }
+            );
+        }
+    );
 
     try {
         const filtros = JSON.parse(
-            sessionStorage.getItem(CLAVE_FILTRO) || '{}'
+            sessionStorage.getItem(
+                CLAVE_FILTRO
+            ) || '{}'
         );
 
-        buscadores.forEach(function (buscador) {
-            if (filtros[buscador.dataset.arbol]) {
-                buscador.value = filtros[buscador.dataset.arbol];
-                filtrarArbol(buscador);
-            }
-        });
+        buscadores.forEach(
+            function (buscador) {
+                if (
+                    filtros[buscador.dataset.arbol]
+                ) {
+                    buscador.value =
+                        filtros[buscador.dataset.arbol];
 
+                    filtrarArbol(buscador);
+                }
+            }
+        );
     } catch (e) {}
 
-    form.addEventListener('submit', function (evento) {
-        evento.preventDefault();
-        enviar();
-    });
-
-    form.addEventListener('click', function (evento) {
-        const enlace = evento.target.closest(
-            '.js-limpiar-filtros'
-        );
-
-        if (!enlace) {
-            return;
+    form.addEventListener(
+        'submit',
+        function (evento) {
+            evento.preventDefault();
+            enviar();
         }
+    );
 
-        evento.preventDefault();
+    form.addEventListener(
+        'click',
+        function (evento) {
 
-        form.querySelectorAll('.check-termino').forEach(
-            function (casilla) {
+            const enlace = evento.target.closest(
+                '.js-limpiar-filtros'
+            );
+
+            if (!enlace) {
+                return;
+            }
+
+            evento.preventDefault();
+
+            form.querySelectorAll(
+                '.check-termino'
+            ).forEach(function (casilla) {
                 casilla.checked = false;
-            }
-        );
+            });
 
-        form.querySelector('#opOR').checked = true;
+            form.querySelector(
+                '#opOR'
+            ).checked = true;
 
-        actualizarGrupos();
-        enviar();
-    });
+            actualizarGrupos();
+            enviar();
+        }
+    );
 
-    window.addEventListener('popstate', function () {
-        const parametros = new URL(location.href).searchParams;
+    window.addEventListener(
+        'popstate',
+        function () {
 
-        const incluidos = new Set(
-            parametros.getAll('t[]')
-        );
+            const parametros = new URL(
+                location.href
+            ).searchParams;
 
-        const excluidos = new Set(
-            parametros.getAll('x[]')
-        );
+            const incluidos = new Set(
+                parametros.getAll('t[]')
+            );
 
-        form.querySelectorAll('.check-termino').forEach(
-            function (casilla) {
-                const conjunto = casilla.name === 't[]'
-                    ? incluidos
-                    : excluidos;
+            const excluidos = new Set(
+                parametros.getAll('x[]')
+            );
 
-                casilla.checked = conjunto.has(casilla.value);
-            }
-        );
+            form.querySelectorAll(
+                '.check-termino'
+            ).forEach(function (casilla) {
 
-        document.querySelectorAll(
-            '.nodo[data-nodo="termino"]'
-        ).forEach(function (nodo) {
-            if (casillaDe(nodo).checked) {
-                propagar(nodo, true);
-            }
-        });
+                const conjunto =
+                    casilla.name === 't[]'
+                        ? incluidos
+                        : excluidos;
 
-        const operador = parametros.get('op') === 'AND'
-            ? 'AND'
-            : 'OR';
+                casilla.checked = conjunto.has(
+                    casilla.value
+                );
+            });
 
-        form.querySelector('#op' + operador).checked = true;
+            document.querySelectorAll(
+                '.nodo[data-nodo="termino"]'
+            ).forEach(function (nodo) {
 
-        form.querySelector('input[name="q"]').value =
-            parametros.get('q') || '';
+                if (casillaDe(nodo).checked) {
+                    propagar(
+                        nodo,
+                        true
+                    );
+                }
+            });
 
-        actualizarGrupos();
-        actualizarIndicadores();
+            const operador =
+                parametros.get('op') === 'AND'
+                    ? 'AND'
+                    : 'OR';
 
-        actualizarResultados(
-            new URL(location.href),
-            false
-        );
-    });
+            form.querySelector(
+                '#op' + operador
+            ).checked = true;
+
+            form.querySelector(
+                'input[name="q"]'
+            ).value = parametros.get('q') || '';
+
+            actualizarGrupos();
+            actualizarIndicadores();
+
+            actualizarResultados(
+                new URL(location.href),
+                false
+            );
+        }
+    );
 
     mostrarPagina(1);
 })();
