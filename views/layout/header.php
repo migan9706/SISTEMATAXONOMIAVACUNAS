@@ -14,22 +14,19 @@
 <body class="tema-salud <?= $usuarioActual ? '' : 'visitante' ?> ruta-<?= e($rutaActual) ?>">
 
 <?php
-$modulosTaxonomia = [
-    'taxonomia'      => ['Taxonomías', 'bi-diagram-3'],
-    'faceta'         => ['Facetas', 'bi-layers'],
-    'termino'        => ['Términos', 'bi-tags'],
-    'objeto'         => ['Objetos', 'bi-syringe'],
-    'termino_objeto' => ['Términos ↔ Objetos', 'bi-link-45deg'],
-];
+$esAdmin = $usuarioActual && $usuarioActual['esAdministrador'];
 
-$esModuloTaxonomia = isset($modulosTaxonomia[$rutaActual]);
+$esModuloTaxonomia = in_array($rutaActual, [
+    'taxonomia', 'faceta', 'termino', 'objeto', 'termino_objeto'
+], true);
+
 $menu = [
-    'inicio'   => ['Inicio', 'bi-house-door'],
     'explorar' => ['Búsqueda', 'bi-search'],
+    'grafo'    => ['Grafo', 'bi-share'],
 ];
 
-if ($usuarioActual && $usuarioActual['esAdministrador']) {
-    $menu += [
+if ($esAdmin) {
+    $menu = ['inicio' => ['Inicio', 'bi-house-door']] + $menu + [
         'taxonomia' => ['Taxonomía', 'bi-diagram-3'],
         'usuario'   => ['Usuarios', 'bi-people'],
     ];
@@ -38,31 +35,40 @@ if ($usuarioActual && $usuarioActual['esAdministrador']) {
 
 <nav class="navbar navbar-expand-lg navbar-dark navbar-salud shadow-sm">
     <div class="container">
-        <a class="navbar-brand fw-semibold" href="<?= url($usuarioActual && $usuarioActual['esAdministrador'] ? 'inicio' : 'explorar') ?>">
+        <a class="navbar-brand fw-semibold" href="<?= url($esAdmin ? 'inicio' : 'explorar') ?>">
             <span class="logo-salud"><i class="bi bi-shield-plus"></i></span> <?= e(APP_NAME) ?>
         </a>
+
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuPrincipal"
                 aria-controls="menuPrincipal" aria-expanded="false" aria-label="Mostrar menú">
             <span class="navbar-toggler-icon"></span>
         </button>
+
         <div class="collapse navbar-collapse" id="menuPrincipal">
             <ul class="navbar-nav me-auto">
                 <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]): ?>
+                    <?php $activo = $rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia); ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= ($rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia)) ? 'active' : '' ?>" href="<?= url($menuRuta) ?>">
-                            <i class="bi <?= $menuIcono ?>"></i> <?= e($menuTexto) ?>
+                        <a class="nav-link <?= $activo ? 'active' : '' ?>"
+                           href="<?= url($menuRuta) ?>"
+                           <?= $activo ? 'aria-current="page"' : '' ?>>
+                            <i class="bi <?= e($menuIcono) ?>"></i> <?= e($menuTexto) ?>
                         </a>
                     </li>
                 <?php endforeach; ?>
             </ul>
+
             <div class="d-flex align-items-center gap-2">
                 <?php if ($usuarioActual): ?>
                     <span class="navbar-text text-white">
                         <i class="bi bi-person-circle"></i> <?= e($usuarioActual['idusuario']) ?>
                     </span>
+
                     <form method="post" action="<?= url('auth', 'salir') ?>" class="m-0">
                         <?= csrf_field() ?>
-                        <button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Salir</button>
+                        <button class="btn btn-sm btn-outline-light">
+                            <i class="bi bi-box-arrow-right"></i> Salir
+                        </button>
                     </form>
                 <?php elseif ($rutaActual !== 'auth'): ?>
                     <a href="<?= url('auth', 'login') ?>" class="btn btn-sm btn-light btn-login-nav">

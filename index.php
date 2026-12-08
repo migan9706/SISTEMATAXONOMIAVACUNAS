@@ -25,6 +25,7 @@ $rutas = [
     'inicio'         => 'HomeController',
     'auth'           => 'AuthController',
     'explorar'       => 'ExplorarController',
+    'grafo'          => 'GrafoController',
     'taxonomia'      => 'TaxonomiaController',
     'faceta'         => 'FacetaController',
     'termino'        => 'TerminoController',
