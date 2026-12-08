@@ -1,0 +1,257 @@
+/* ==========================================================================
+   Tema «Área de salud» para el Sistema Taxonomía de Vacunas
+   Se carga después de Bootstrap 5.3 y redefine su paleta (variables CSS)
+   además de agregar estilos propios que Bootstrap no incluye.
+   ========================================================================== */
+
+/* ---------- 1. Paleta clínica ---------- */
+:root,
+[data-bs-theme="light"] {
+    /* Verde azulado clínico (color principal) */
+    --salud-primario:        #0b8a83;
+    --salud-primario-rgb:    11, 138, 131;
+    --salud-primario-osc:    #076b66;
+    --salud-primario-claro:  #e3f5f3;
+    /* Azul hospitalario (acento) */
+    --salud-acento:          #1f6fb2;
+    --salud-acento-rgb:      31, 111, 178;
+    /* Verde «sano» y rojo «cruz médica» */
+    --salud-exito:           #2e9b5f;
+    --salud-exito-rgb:       46, 155, 95;
+    --salud-cruz:            #d64550;
+    --salud-cruz-rgb:        214, 69, 80;
+    /* Fondos y bordes */
+    --salud-fondo:           #f3f9f9;
+    --salud-superficie:      #ffffff;
+    --salud-borde:           #cfe6e3;
+    --salud-texto:           #1d3b3a;
+    --salud-texto-suave:     #5d7a78;
+    --salud-radio:           .85rem;
+    --salud-sombra:          0 .25rem .9rem rgba(11, 90, 86, .08);
+    --salud-sombra-hover:    0 .6rem 1.6rem rgba(11, 90, 86, .16);
+
+    /* Variables de Bootstrap reasignadas a la paleta */
+    --bs-primary:            var(--salud-primario);
+    --bs-primary-rgb:        var(--salud-primario-rgb);
+    --bs-primary-text-emphasis: var(--salud-primario-osc);
+    --bs-primary-bg-subtle:  var(--salud-primario-claro);
+    --bs-primary-border-subtle: #a9dcd7;
+    --bs-success:            var(--salud-exito);
+    --bs-success-rgb:        var(--salud-exito-rgb);
+    --bs-danger:             var(--salud-cruz);
+    --bs-danger-rgb:         var(--salud-cruz-rgb);
+    --bs-info:               var(--salud-acento);
+    --bs-info-rgb:           var(--salud-acento-rgb);
+    --bs-body-bg:            var(--salud-fondo);
+    --bs-body-color:         var(--salud-texto);
+    --bs-secondary-color:    var(--salud-texto-suave);
+    --bs-border-color:       var(--salud-borde);
+    --bs-border-color-translucent: rgba(11, 138, 131, .16);
+    --bs-link-color:         var(--salud-primario);
+    --bs-link-color-rgb:     var(--salud-primario-rgb);
+    --bs-link-hover-color:   var(--salud-primario-osc);
+    --bs-link-hover-color-rgb: 7, 107, 102;
+    --bs-border-radius:      .6rem;
+    --bs-border-radius-lg:   var(--salud-radio);
+    --bs-focus-ring-color:   rgba(var(--salud-primario-rgb), .25);
+    --bs-font-sans-serif:    "Segoe UI", "Nunito Sans", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- 2. Fondo con cruces médicas sutiles ---------- */
+body.tema-salud {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--salud-fondo);
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M29 22h6v7h7v6h-7v7h-6v-7h-7v-6h7z' fill='%230b8a83' fill-opacity='.045'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #eaf6f5 0, var(--salud-fondo) 320px);
+    background-repeat: repeat, no-repeat;
+}
+body.tema-salud > main { flex: 1 0 auto; }
+
+h1, .h1, h2, .h2, h3, .h3 { color: var(--salud-primario-osc); font-weight: 650; letter-spacing: -.01em; }
+
+/* ---------- 3. Barra de navegación ---------- */
+.navbar-salud {
+    background: linear-gradient(100deg, var(--salud-primario-osc) 0%, var(--salud-primario) 55%, var(--salud-acento) 130%);
+    border-bottom: 3px solid rgba(255, 255, 255, .25);
+}
+.navbar-salud .navbar-brand { display: flex; align-items: center; gap: .55rem; }
+.logo-salud {
+    display: inline-grid; place-items: center;
+    width: 2.1rem; height: 2.1rem; border-radius: 50%;
+    background: #fff; color: var(--salud-cruz);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, .3);
+    font-size: 1.1rem;
+}
+.navbar-salud .nav-link { border-radius: 2rem; padding-inline: .85rem !important; transition: background-color .15s; }
+.navbar-salud .nav-link:hover { background: rgba(255, 255, 255, .12); }
+.navbar-salud .nav-link.active { background: rgba(255, 255, 255, .22); font-weight: 600; }
+.btn-login-nav { color: var(--salud-primario-osc) !important; font-weight: 600; border-radius: 2rem; }
+
+/* ---------- 4. Botones ---------- */
+.btn { border-radius: .6rem; font-weight: 500; }
+.btn-primary {
+    --bs-btn-bg: var(--salud-primario);
+    --bs-btn-border-color: var(--salud-primario);
+    --bs-btn-hover-bg: var(--salud-primario-osc);
+    --bs-btn-hover-border-color: var(--salud-primario-osc);
+    --bs-btn-active-bg: #055652;
+    --bs-btn-active-border-color: #055652;
+    --bs-btn-disabled-bg: var(--salud-primario);
+    --bs-btn-disabled-border-color: var(--salud-primario);
+    --bs-btn-focus-shadow-rgb: var(--salud-primario-rgb);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--salud-primario);
+    --bs-btn-border-color: var(--salud-primario);
+    --bs-btn-hover-bg: var(--salud-primario);
+    --bs-btn-hover-border-color: var(--salud-primario);
+    --bs-btn-active-bg: var(--salud-primario);
+    --bs-btn-active-border-color: var(--salud-primario);
+    --bs-btn-focus-shadow-rgb: var(--salud-primario-rgb);
+}
+.btn-success {
+    --bs-btn-bg: var(--salud-exito); --bs-btn-border-color: var(--salud-exito);
+    --bs-btn-hover-bg: #24804d; --bs-btn-hover-border-color: #24804d;
+}
+.btn-danger, .btn-outline-danger { --bs-btn-focus-shadow-rgb: var(--salud-cruz-rgb); }
+.btn-danger { --bs-btn-bg: var(--salud-cruz); --bs-btn-border-color: var(--salud-cruz); --bs-btn-hover-bg: #b8343e; --bs-btn-hover-border-color: #b8343e; }
+.btn-outline-danger { --bs-btn-color: var(--salud-cruz); --bs-btn-border-color: var(--salud-cruz); --bs-btn-hover-bg: var(--salud-cruz); --bs-btn-hover-border-color: var(--salud-cruz); }
+.btn-link { --bs-btn-color: var(--salud-primario); --bs-btn-hover-color: var(--salud-primario-osc); }
+
+/* ---------- 5. Utilidades de color de Bootstrap ---------- */
+.text-bg-primary { color: #fff !important; background-color: var(--salud-primario) !important; }
+.text-bg-dark    { color: #fff !important; background-color: var(--salud-primario-osc) !important; }
+.text-bg-light   { color: var(--salud-texto) !important; background-color: var(--salud-primario-claro) !important; }
+.border-primary  { border-color: var(--salud-primario) !important; }
+
+/* ---------- 6. Tarjetas ---------- */
+.card {
+    --bs-card-border-color: var(--salud-borde);
+    --bs-card-border-radius: var(--salud-radio);
+    --bs-card-inner-border-radius: calc(var(--salud-radio) - 1px);
+    --bs-card-cap-bg: var(--salud-primario-claro);
+    background: var(--salud-superficie);
+}
+.card.shadow-sm { box-shadow: var(--salud-sombra) !important; }
+.card-header { color: var(--salud-primario-osc); border-bottom-color: var(--salud-borde); }
+.card-header .bi { color: var(--salud-primario); }
+
+/* Tarjetas de los módulos de inicio */
+.tarjeta-modulo { transition: transform .15s ease, box-shadow .15s ease, border-color .15s; border-top: 4px solid transparent; }
+.tarjeta-modulo:hover { transform: translateY(-3px); box-shadow: var(--salud-sombra-hover) !important; border-top-color: var(--salud-primario); }
+.tarjeta-modulo .rounded-3 { border-radius: 50% !important; }
+
+/* ---------- 7. Formularios ---------- */
+.form-control, .form-select { border-color: var(--salud-borde); border-radius: .6rem; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--salud-primario);
+    box-shadow: 0 0 0 .25rem rgba(var(--salud-primario-rgb), .18);
+}
+.form-check-input:checked { background-color: var(--salud-primario); border-color: var(--salud-primario); }
+.form-check-input:indeterminate { background-color: var(--salud-primario); border-color: var(--salud-primario); }
+.form-check-input:focus { border-color: var(--salud-primario); box-shadow: 0 0 0 .25rem rgba(var(--salud-primario-rgb), .2); }
+.input-group-text { background: var(--salud-primario-claro) !important; color: var(--salud-primario); border-color: var(--salud-borde); }
+.input-group-lg > .form-control:focus { z-index: 3; }
+
+/* ---------- 8. Tablas ---------- */
+.table { --bs-table-bg: transparent; }
+.table > thead th {
+    background: var(--salud-primario-claro);
+    color: var(--salud-primario-osc);
+    font-size: .8rem; text-transform: uppercase; letter-spacing: .04em;
+    border-bottom: 2px solid var(--salud-borde);
+}
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: rgba(var(--salud-primario-rgb), .05); }
+.acciones { white-space: nowrap; }
+
+/* ---------- 9. Alertas ---------- */
+.alert { border-radius: var(--salud-radio); border-left-width: 5px; }
+.alert-success { border-left-color: var(--salud-exito); }
+.alert-danger  { border-left-color: var(--salud-cruz); }
+.alert-warning { border-left-color: #e0a400; }
+.alert-info    { border-left-color: var(--salud-acento); }
+
+/* ---------- 10. Badges ---------- */
+.badge.rounded-pill { font-weight: 500; padding: .38em .75em; }
+
+/* ---------- 11. Búsqueda (explorar) ---------- */
+.panel-filtros .card-header {
+    background: linear-gradient(90deg, var(--salud-primario), var(--salud-primario-osc));
+    color: #fff;
+}
+.panel-filtros .card-header .bi { color: #fff; }
+.panel-filtros .arbol::-webkit-scrollbar { width: 8px; }
+.panel-filtros .arbol::-webkit-scrollbar-thumb { background: #b7dcd8; border-radius: 8px; }
+.ruta-explorar .card.h-100 { border-left: 4px solid var(--salud-primario); transition: box-shadow .15s, transform .15s; }
+.ruta-explorar .card.h-100:hover { box-shadow: var(--salud-sombra-hover) !important; transform: translateY(-2px); }
+
+/* Aviso para visitantes en la búsqueda pública */
+.aviso-visitante {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .7rem 1rem; margin-bottom: 1rem;
+    background: var(--salud-superficie);
+    border: 1px dashed var(--salud-borde);
+    border-radius: var(--salud-radio);
+    color: var(--salud-texto-suave);
+    font-size: .9rem;
+}
+.aviso-visitante .bi { color: var(--salud-primario); font-size: 1.3rem; }
+
+/* ---------- 12. Pantallas de acceso (login / registro) ---------- */
+.ruta-auth main .card {
+    border: 0;
+    border-top: 5px solid var(--salud-primario);
+    box-shadow: var(--salud-sombra-hover) !important;
+}
+.ruta-auth main .display-4 {
+    display: inline-grid; place-items: center;
+    width: 5.5rem; height: 5.5rem; border-radius: 50%;
+    background: var(--salud-superficie);
+    color: var(--salud-cruz) !important;
+    font-size: 2.6rem;
+    box-shadow: 0 0 0 8px rgba(var(--salud-primario-rgb), .1), var(--salud-sombra);
+}
+
+/* ---------- 13. Pie de página ---------- */
+.pie-salud {
+    flex-shrink: 0;
+    background: var(--salud-primario-osc);
+    color: rgba(255, 255, 255, .8);
+    font-size: .85rem;
+}
+.pie-salud a { color: #fff; }
+.pie-salud .bi-heart-pulse { color: #ff9aa2; }
+
+/* ---------- 14. Icono de vacuna (jeringa): Bootstrap Icons no lo incluye ---------- */
+.bi-syringe::before {
+    content: ""; display: inline-block; width: 1em; height: 1em; vertical-align: -.125em;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='rotate(-45 8 8)'%3E%3Cpath d='M.5 7.5h3v1h-3z'/%3E%3Cpath fill-rule='evenodd' d='M3.5 5.5h7v5h-7zm1 1v3h5v-3z'/%3E%3Cpath d='M4.5 7.5h3v2h-3z'/%3E%3Cpath d='M10.5 4h1v8h-1zM11.5 7.5h3v1h-3zM14.5 5h1.2v6h-1.2z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='rotate(-45 8 8)'%3E%3Cpath d='M.5 7.5h3v1h-3z'/%3E%3Cpath fill-rule='evenodd' d='M3.5 5.5h7v5h-7zm1 1v3h5v-3z'/%3E%3Cpath d='M4.5 7.5h3v2h-3z'/%3E%3Cpath d='M10.5 4h1v8h-1zM11.5 7.5h3v1h-3zM14.5 5h1.2v6h-1.2z'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* ---------- 15. Elementos HTML sin clases de Bootstrap ---------- */
+::selection { background: rgba(var(--salud-primario-rgb), .25); }
+hr { border-color: var(--salud-borde); opacity: 1; }
+code { color: var(--salud-cruz); }
+pre { background: var(--salud-primario-claro); padding: .75rem 1rem; border-radius: .6rem; }
+blockquote { border-left: 4px solid var(--salud-primario); padding-left: 1rem; color: var(--salud-texto-suave); }
+fieldset { border: 1px solid var(--salud-borde); border-radius: var(--salud-radio); padding: 1rem; }
+legend { float: none; width: auto; padding: 0 .5rem; font-size: 1rem; color: var(--salud-primario-osc); font-weight: 600; }
+table:not(.table) { border-collapse: collapse; }
+table:not(.table) th, table:not(.table) td { border: 1px solid var(--salud-borde); padding: .4rem .6rem; }
+table:not(.table) th { background: var(--salud-primario-claro); color: var(--salud-primario-osc); }
+input:not([class]), select:not([class]), textarea:not([class]) {
+    border: 1px solid var(--salud-borde); border-radius: .5rem; padding: .35rem .6rem; background: #fff;
+}
+input:not([class]):focus, select:not([class]):focus, textarea:not([class]):focus {
+    outline: none; border-color: var(--salud-primario); box-shadow: 0 0 0 .2rem rgba(var(--salud-primario-rgb), .18);
+}
+button:not([class]) {
+    border: 0; border-radius: .5rem; padding: .4rem .9rem; background: var(--salud-primario); color: #fff;
+}
+button:not([class]):hover { background: var(--salud-primario-osc); }
+:focus-visible { outline-color: var(--salud-primario); }
