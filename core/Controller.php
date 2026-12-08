@@ -22,6 +22,15 @@ abstract class Controller
         require __DIR__ . '/../views/layout/footer.php';
     }
 
+    /** Responde con JSON sin caché (los datos deben reflejar siempre el estado actual de la base). */
+    protected function json(array $datos): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
     protected function redirect(string $controlador, string $accion = 'index', array $parametros = []): void
     {
         header('Location: ' . url($controlador, $accion, $parametros));
