@@ -44,10 +44,11 @@ if ($esAdmin) {
 
         <div class="collapse navbar-collapse" id="menuPrincipal">
             <ul class="navbar-nav me-auto">
-                <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]): ?>
-                    <?php $activo = $rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia); ?>
+                <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]):
+                    $activo = $rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia);
+                ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $activo ? 'active' : '' ?>" href="<?= url($menuRuta) ?>"
+                        <a class="nav-link <?= $activo ? 'active' : '' ?>" href="<?= e(url($menuRuta)) ?>"
                            <?= $activo ? 'aria-current="page"' : '' ?>>
                             <i class="bi <?= e($menuIcono) ?>"></i> <?= e($menuTexto) ?>
                         </a>

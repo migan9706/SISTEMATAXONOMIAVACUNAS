@@ -19,14 +19,10 @@ class Objeto extends Model
         return $objeto ? $this->agregarTerminos([$objeto])[0] : null;
     }
 
-    /**
-     * Búsqueda booleana por términos y sus descendientes mediante AND, OR y NOT.
-     * Permite filtrar adicionalmente por nombre del objeto o de sus términos.
-     */
+    /** Búsqueda booleana por términos, descendientes y texto libre. */
     public function buscar(array $grupos, string $operador, string $texto = '', array $excluir = []): array
     {
-        $where = [];
-        $params = [];
+        $where = $params = [];
 
         $sub = function (array $ids) use (&$params): string {
             $params = array_merge($params, array_map('intval', $ids));
@@ -35,20 +31,17 @@ class Objeto extends Model
         };
 
         $grupos = array_values(array_filter($grupos));
+        $excluir = array_values(array_filter($excluir));
 
         if ($grupos) {
-            switch ($operador) {
-                case 'AND':
-                    foreach ($grupos as $ids) {
-                        $where[] = 'o.idobjeto IN (' . $sub($ids) . ')';
-                    }
-                    break;
-                default:
-                    $where[] = 'o.idobjeto IN (' . $sub(array_merge(...$grupos)) . ')';
+            if ($operador === 'AND') {
+                foreach ($grupos as $ids) {
+                    $where[] = 'o.idobjeto IN (' . $sub($ids) . ')';
+                }
+            } else {
+                $where[] = 'o.idobjeto IN (' . $sub(array_merge(...$grupos)) . ')';
             }
         }
-
-        $excluir = array_values(array_filter($excluir));
 
         if ($excluir) {
             $where[] = 'o.idobjeto NOT IN (' . $sub(array_merge(...$excluir)) . ')';
@@ -63,8 +56,7 @@ class Objeto extends Model
                 WHERE r2.objeto_idobjeto = o.idobjeto AND t2.NOMBRE LIKE ? ESCAPE '!'
             ))";
 
-            $params[] = $like;
-            $params[] = $like;
+            array_push($params, $like, $like);
         }
 
         $sql = 'SELECT o.* FROM `objeto` o'
@@ -78,21 +70,18 @@ class Objeto extends Model
     }
 
     /**
-     * Agrega los términos directos y heredados de cada objeto, agrupados por faceta.
-     * Incluye nivel jerárquico, especificidad y camino de ancestros.
-     * Ordena por ID de taxonomía, faceta y jerarquía de términos.
+     * Recupera términos directos y heredados, identifica los más específicos
+     * y organiza los resultados por taxonomía, faceta y jerarquía.
      */
     private function agregarTerminos(array $objetos): array
     {
         if (!$objetos) return [];
 
-        $porId = [];
+        $porId = $catalogo = $padres = $directos = [];
+
         foreach ($objetos as $o) {
             $porId[$o['idobjeto']] = $o + ['terminos' => []];
         }
-
-        $catalogo = [];
-        $padres = [];
 
         $sql = 'SELECT te.idtermino, te.NOMBRE, te.DESCRIPCION, te.termino_idtermino,
                        f.idfaceta, f.NOMBRE_FACETA, t.idtaxonomia, t.NOMBRE_TAXONOMIA
@@ -106,15 +95,7 @@ class Objeto extends Model
             $padres[$id] = $te['termino_idtermino'] === null ? null : (int)$te['termino_idtermino'];
         }
 
-        // Los identificadores con ceros a la izquierda conservan el orden jerárquico numérico.
-        $ruta = function (int $id) use ($padres): string {
-            $ids = array_reverse(array_merge([$id], Termino::ancestros($id, $padres)));
-            return implode('/', array_map(fn($i) => sprintf('%010d', $i), $ids));
-        };
-
-        $directos = [];
         $in = implode(', ', array_fill(0, count($porId), '?'));
-
         $st = $this->db->prepare("SELECT objeto_idobjeto, termino_idtermino
             FROM `termino_has_objeto` WHERE objeto_idobjeto IN ($in)");
 
@@ -124,23 +105,29 @@ class Objeto extends Model
             $directos[$r['objeto_idobjeto']][(int)$r['termino_idtermino']] = true;
         }
 
+        $cacheAncestros = [];
+
+        $obtenerAncestros = function (int $id) use ($padres, &$cacheAncestros): array {
+            return $cacheAncestros[$id] ??= array_reverse(Termino::ancestros($id, $padres));
+        };
+
         foreach ($directos as $idObjeto => $ids) {
             $todos = $ids;
-            $conDescendiente = [];
-            $lista = [];
+            $generales = $lista = [];
 
             foreach (array_keys($ids) as $id) {
-                foreach (Termino::ancestros($id, $padres) as $a) {
-                    $todos += [$a => false];
-                    $conDescendiente[$a] = true;
+                foreach ($obtenerAncestros($id) as $ancestro) {
+                    $todos += [$ancestro => false];
+                    $generales[$ancestro] = true;
                 }
             }
 
             foreach ($todos as $id => $directo) {
                 if (!isset($catalogo[$id])) continue;
 
-                $ancestros = array_reverse(Termino::ancestros($id, $padres));
                 $termino = $catalogo[$id];
+                $ancestros = $obtenerAncestros($id);
+                $ruta = implode('/', array_map(fn($i) => sprintf('%010d', $i), [...$ancestros, $id]));
 
                 $lista[] = [
                     'idtermino'   => $id,
@@ -149,13 +136,13 @@ class Objeto extends Model
                     'taxonomia'   => $termino['NOMBRE_TAXONOMIA'],
                     'nivel'       => count($ancestros),
                     'heredado'    => !$directo,
-                    'especifico'  => !isset($conDescendiente[$id]),
+                    'especifico'  => $directo && !isset($generales[$id]),
                     'camino'      => array_values(array_map(
                         fn($a) => $catalogo[$a]['NOMBRE'],
                         array_filter($ancestros, fn($a) => isset($catalogo[$a]))
                     )),
                     'faceta'      => $termino['NOMBRE_FACETA'],
-                    'orden'       => [(int)$termino['idtaxonomia'], (int)$termino['idfaceta'], $ruta($id)]
+                    'orden'       => [(int)$termino['idtaxonomia'], (int)$termino['idfaceta'], $ruta]
                 ];
             }
 
