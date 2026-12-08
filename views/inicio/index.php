@@ -15,6 +15,18 @@
     </div>
 </a>
 
+<a href="<?= url('grafo') ?>" class="text-decoration-none">
+    <div class="card tarjeta-modulo shadow-sm mb-4">
+        <div class="card-body d-flex align-items-center gap-3">
+            <div class="rounded-3 bg-primary-subtle text-primary p-3"><i class="bi bi-share fs-3"></i></div>
+            <div>
+                <div class="text-body fw-semibold fs-5">Grafo de la taxonomía</div>
+                <div class="text-muted small">Taxonomías, facetas, términos y objetos con sus relaciones, y verificación de la jerarquía.</div>
+            </div>
+        </div>
+    </div>
+</a>
+
 <div class="row g-3">
     <?php foreach ($modulos as $m): ?>
         <div class="col-sm-6 col-lg-4">

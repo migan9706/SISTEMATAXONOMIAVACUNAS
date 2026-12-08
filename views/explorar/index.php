@@ -391,6 +391,7 @@ $pintarArbol = function (
       autocomplete="off">
 
     <input type="hidden" name="c" value="explorar">
+    <input type="hidden" name="vista" id="vistaTerminos" value="<?= e($vistaTerminos) ?>">
 
     <div class="row g-4">
 
@@ -1355,6 +1356,11 @@ $pintarArbol = function (
     });
 
     actualizarGrupos();
+    document.querySelectorAll('.check-termino:checked').forEach(function (c) {
+        for (let rama = c.closest('.collapse'); rama; rama = rama.parentElement.closest('.collapse')) {
+            abrirRama(rama, true);
+        }
+    });
 
     const CLAVE_FILTRO = 'busqueda-filtro';
 
@@ -1573,6 +1579,79 @@ $pintarArbol = function (
             );
         }
     );
+
+    // ---------- Visualización de los recuadros: Asignado / General / Marcado ----------
+    const contVista = document.getElementById('resultados');
+    const opcionesVista = Array.from(document.querySelectorAll('.opcion-vista'));
+    const AYUDA_VISTA = <?= json_encode(array_map(fn($o) => $o[2], $opcionesVista), JSON_UNESCAPED_UNICODE) ?>;
+    const CLAVE_VISTA = 'busqueda-vista';
+    if (opcionesVista.length) {
+        const campoVista = document.getElementById('vistaTerminos');
+        const modos = { asignados: 'asignado', generales: 'general', marcados: 'marcado', especificos: 'especifico' };
+        let activas = Object.keys(AYUDA_VISTA);
+        try {
+            const g = JSON.parse(localStorage.getItem(CLAVE_VISTA) || 'null');
+            if (Array.isArray(g) && g.length) { activas = g; }
+        } catch (e) { /* sin almacenamiento */ }
+        const modoURL = new URLSearchParams(window.location.search).get('vista');
+        if (modoURL === 'todos') activas = Object.keys(AYUDA_VISTA);
+        else if (Object.hasOwn(modos, modoURL)) activas = [modos[modoURL]];
+
+        // Opciones activas que tienen efecto (Marcado se desactiva si no hay términos marcados)
+        const efectivas = function () {
+            return opcionesVista.filter(function (c) { return c.checked && !c.disabled; }).map(function (c) { return c.value; });
+        };
+        const aplicarVista = function () {
+            const act = efectivas();
+            try { localStorage.setItem(CLAVE_VISTA, JSON.stringify(opcionesVista.filter(c => c.checked).map(c => c.value))); } catch (e) {}
+            const modo = Object.keys(modos).find(k => act.length === 1 && modos[k] === act[0]);
+            const todas = opcionesVista.filter(c => !c.disabled).every(c => c.checked);
+            campoVista.value = modo || (todas ? 'todos' : '');
+            campoVista.disabled = !campoVista.value;
+            const destino = new URL(window.location.href);
+            if (campoVista.value) destino.searchParams.set('vista', campoVista.value);
+            else destino.searchParams.delete('vista');
+            history.replaceState(null, '', destino.href);
+            document.querySelectorAll('a.link-ver-objeto, a[data-link-informacion]').forEach(a => {
+                const u = new URL(a.href);
+                const volver = u.searchParams.get('volver');
+                const params = volver !== null ? new URLSearchParams(volver) : u.searchParams;
+                if (campoVista.value) params.set('vista', campoVista.value);
+                else params.delete('vista');
+                if (volver !== null) u.searchParams.set('volver', params.toString());
+                a.href = u.href;
+            });
+            Object.keys(AYUDA_VISTA).forEach(function (v) { contVista.classList.toggle('ver-' + v, act.indexOf(v) !== -1); });
+            const visible = function (te) { return act.some(function (v) { return te.classList.contains('cat-' + v); }); };
+            // Se ocultan las facetas sin términos visibles; si el recuadro queda vacío se avisa
+            contVista.querySelectorAll('.recuadro-objeto').forEach(function (rec) {
+                let alguna = false;
+                rec.querySelectorAll('.fila-faceta').forEach(function (fila) {
+                    const ver = Array.from(fila.querySelectorAll('.te')).some(visible);
+                    fila.classList.toggle('d-none', !ver);
+                    if (ver) { alguna = true; }
+                });
+                const aviso = rec.querySelector('.sin-terminos-vista');
+                if (aviso) { aviso.classList.toggle('d-none', alguna); }
+            });
+            document.getElementById('ayudaVista').textContent = act.map(function (v) { return AYUDA_VISTA[v]; }).join(' ');
+        };
+
+        opcionesVista.forEach(function (c) {
+            c.checked = activas.indexOf(c.value) !== -1;
+            const n = contVista.querySelectorAll('.te.cat-' + c.value).length;
+            c.parentNode.querySelector('[data-cuenta="' + c.value + '"]').textContent = c.disabled ? '' : '(' + n + ')';
+            c.addEventListener('change', function () {
+                if (!efectivas().length) { c.checked = true; return; } // al menos una opción visible
+                const marcadas = opcionesVista.filter(function (o) { return o.checked; }).map(function (o) { return o.value; });
+                try { localStorage.setItem(CLAVE_VISTA, JSON.stringify(marcadas)); } catch (e) { /* sin almacenamiento */ }
+                aplicarVista();
+            });
+        });
+        // Si solo estaba activa una opción sin efecto (p. ej. Marcado sin filtro), se muestra Asignado
+        if (!efectivas().length) { document.getElementById('vista-asignado').checked = true; }
+        aplicarVista();
+    }
 
     try {
         const filtros = JSON.parse(
