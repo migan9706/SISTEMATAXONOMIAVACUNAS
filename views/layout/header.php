@@ -11,8 +11,8 @@
 <body class="tema-salud <?= $usuarioActual ? '' : 'visitante' ?> ruta-<?= e($rutaActual) ?>">
 
 <?php
-// Visitantes y usuarios no administradores solo ven «Búsqueda»
-$menu = ['explorar' => ['Búsqueda', 'bi-search']];
+// Visitantes y usuarios no administradores solo ven «Búsqueda» y «Grafo» (solo lectura)
+$menu = ['explorar' => ['Búsqueda', 'bi-search'], 'grafo' => ['Grafo', 'bi-share']];
 if ($usuarioActual && $usuarioActual['esAdministrador']) {
     $menu += [
         'taxonomia'      => ['Taxonomías', 'bi-diagram-3'],
