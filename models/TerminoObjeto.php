@@ -14,7 +14,7 @@ class TerminoObjeto extends Model
                 FROM `termino_has_objeto` r
                 INNER JOIN `termino` te ON te.idtermino = r.termino_idtermino
                 INNER JOIN `objeto` o ON o.idobjeto = r.objeto_idobjeto
-                ORDER BY te.NOMBRE, o.NOMBRE_OBJETO';
+                ORDER BY r.termino_idtermino, r.objeto_idobjeto';
         return $this->db->query($sql)->fetchAll();
     }
 }

@@ -12,13 +12,13 @@ class Taxonomia extends Model
 
     public function all(): array
     {
-        return $this->db->query('SELECT * FROM `taxonomia` ORDER BY `NOMBRE_TAXONOMIA`')->fetchAll();
+        return $this->db->query('SELECT * FROM `taxonomia` ORDER BY `idtaxonomia`')->fetchAll();
     }
 
     /**
      * Taxonomías con el número de elementos que dependen de cada una:
      * 'totalFacetas', 'totalTerminos' y 'totalRelaciones' (término ↔ objeto).
-     * La principal aparece primero. Con $id devuelve solo esa taxonomía.
+     * Con $id devuelve solo esa taxonomía.
      */
     public function conDependencias(?int $id = null): array
     {
@@ -32,7 +32,7 @@ class Taxonomia extends Model
                 LEFT JOIN `termino_has_objeto` r ON r.termino_idtermino = te.idtermino'
              . ($id !== null ? ' WHERE t.idtaxonomia = ?' : '')
              . ' GROUP BY t.idtaxonomia, t.NOMBRE_TAXONOMIA, t.esPrincipal
-                ORDER BY t.esPrincipal DESC, t.NOMBRE_TAXONOMIA';
+                ORDER BY t.idtaxonomia';
         $st = $this->db->prepare($sql);
         $st->execute($id !== null ? [$id] : []);
         return $st->fetchAll();
@@ -72,13 +72,13 @@ class Taxonomia extends Model
         }
 
         $facetas = [];
-        $sql = 'SELECT * FROM `faceta` ORDER BY `NOMBRE_FACETA`';
+        $sql = 'SELECT * FROM `faceta` ORDER BY `idfaceta`';
         foreach ($this->db->query($sql)->fetchAll() as $f) {
             $facetas[$f['idfaceta']] = $f + ['terminos' => []];
         }
 
         $terminos = [];
-        $sql = 'SELECT * FROM `termino` ORDER BY `NOMBRE`';
+        $sql = 'SELECT * FROM `termino` ORDER BY `idtermino`';
         foreach ($this->db->query($sql)->fetchAll() as $te) {
             $terminos[$te['idtermino']] = $te + ['objetos' => []];
         }
@@ -87,7 +87,7 @@ class Taxonomia extends Model
         $sql = 'SELECT r.termino_idtermino, o.idobjeto, o.NOMBRE_OBJETO
                 FROM `termino_has_objeto` r
                 INNER JOIN `objeto` o ON o.idobjeto = r.objeto_idobjeto
-                ORDER BY o.NOMBRE_OBJETO';
+                ORDER BY o.idobjeto';
         $porObjeto = []; // [idtaxonomia][idobjeto] => ['NOMBRE_OBJETO', 'facetas' => [idfaceta => [nombres]]]
         foreach ($this->db->query($sql)->fetchAll() as $r) {
             $te = &$terminos[$r['termino_idtermino']];
@@ -119,7 +119,7 @@ class Taxonomia extends Model
             $taxonomias[$f['taxonomia_idtaxonomia']]['facetas'][] = $f;
         }
         foreach ($porObjeto as $idTax => $objetos) {
-            uasort($objetos, fn($a, $b) => strcasecmp($a['NOMBRE_OBJETO'], $b['NOMBRE_OBJETO']));
+            ksort($objetos); // por idobjeto
             $taxonomias[$idTax]['objetos'] = $objetos;
         }
 

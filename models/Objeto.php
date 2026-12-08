@@ -11,7 +11,7 @@ class Objeto extends Model
 
     public function all(): array
     {
-        return $this->db->query('SELECT * FROM `objeto` ORDER BY `NOMBRE_OBJETO`')->fetchAll();
+        return $this->db->query('SELECT * FROM `objeto` ORDER BY `idobjeto`')->fetchAll();
     }
 
     /** Un objeto con su descripción y todos sus términos (ver agregarTerminos), o null si no existe. */
@@ -81,7 +81,7 @@ class Objeto extends Model
 
         $sql = 'SELECT o.* FROM `objeto` o'
              . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-             . ' ORDER BY o.NOMBRE_OBJETO';
+             . ' ORDER BY o.idobjeto';
         $st = $this->db->prepare($sql);
         $st->execute($params);
         $objetos = $st->fetchAll();
@@ -94,9 +94,7 @@ class Objeto extends Model
      * los asignados directamente y sus términos superiores (padre, abuelo, …), porque
      * un objeto clasificado en «TuberculosisMeningea» también pertenece a «Tuberculosis».
      * Cada término: ['idtermino', 'NOMBRE', 'DESCRIPCION', 'taxonomia', 'nivel' (0 = término principal),
-     *                 'heredado' => true si no está asignado directamente,
-     *                 'especifico' => true si es el término más anidado de su rama para el objeto,
-     *                 'camino' => nombres de sus ancestros, de la raíz al padre].
+     *                 'heredado' => true si no está asignado directamente].
      * Dentro de cada faceta se ordenan por jerarquía (el padre antes que sus subtérminos).
      */
     private function agregarTerminos(array $objetos): array
@@ -112,7 +110,8 @@ class Objeto extends Model
         // Todos los términos con su padre y faceta
         $catalogo = [];
         $padres = [];
-        $sql = 'SELECT te.idtermino, te.NOMBRE, te.DESCRIPCION, te.termino_idtermino, f.NOMBRE_FACETA, t.NOMBRE_TAXONOMIA
+        $sql = 'SELECT te.idtermino, te.NOMBRE, te.DESCRIPCION, te.termino_idtermino,
+                       f.idfaceta, f.NOMBRE_FACETA, t.idtaxonomia, t.NOMBRE_TAXONOMIA
                 FROM `termino` te
                 INNER JOIN `faceta` f ON f.idfaceta = te.faceta_idfaceta
                 INNER JOIN `taxonomia` t ON t.idtaxonomia = f.taxonomia_idtaxonomia';
@@ -122,15 +121,11 @@ class Objeto extends Model
             $padres[$id] = $te['termino_idtermino'] === null ? null : (int)$te['termino_idtermino'];
         }
 
-        // Ruta jerárquica de cada término (para ordenar: «Tuberculosis/TuberculosisMeningea»)
-        $ruta = function (int $id) use ($catalogo, $padres): string {
-            $nombres = [$catalogo[$id]['NOMBRE']];
-            foreach (Termino::ancestros($id, $padres) as $a) {
-                if (isset($catalogo[$a])) {
-                    array_unshift($nombres, $catalogo[$a]['NOMBRE']);
-                }
-            }
-            return mb_strtolower(implode('/', $nombres));
+        // Ruta jerárquica de IDs de cada término, para ordenar: «0000000010/0000000011».
+        // Los ceros a la izquierda hacen que el orden alfabético coincida con el numérico.
+        $ruta = function (int $id) use ($padres): string {
+            $ids = array_reverse(array_merge([$id], Termino::ancestros($id, $padres)));
+            return implode('/', array_map(fn($i) => sprintf('%010d', $i), $ids));
         };
 
         // Términos asignados directamente a cada objeto
@@ -172,13 +167,13 @@ class Objeto extends Model
                     'camino'      => array_values(array_map(fn($a) => $catalogo[$a]['NOMBRE'],
                                          array_filter($ancestros, fn($a) => isset($catalogo[$a])))),
                     'faceta'      => $catalogo[$id]['NOMBRE_FACETA'],
-                    'ruta'        => $ruta($id),
+                    'orden'       => [(int)$catalogo[$id]['idtaxonomia'], (int)$catalogo[$id]['idfaceta'], $ruta($id)],
                 ];
             }
-            usort($lista, fn($a, $b) => [mb_strtolower($a['faceta']), $a['ruta']] <=> [mb_strtolower($b['faceta']), $b['ruta']]);
+            usort($lista, fn($a, $b) => $a['orden'] <=> $b['orden']);
             foreach ($lista as $te) {
                 $faceta = $te['faceta'];
-                unset($te['faceta'], $te['ruta']);
+                unset($te['faceta'], $te['orden']);
                 $porId[$idObjeto]['terminos'][$faceta][] = $te;
             }
         }

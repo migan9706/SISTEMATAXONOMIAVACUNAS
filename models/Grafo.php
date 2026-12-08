@@ -32,9 +32,9 @@ class Grafo
      */
     public function construir(): array
     {
-        $taxonomias = $this->db->query('SELECT idtaxonomia, NOMBRE_TAXONOMIA FROM `taxonomia` ORDER BY NOMBRE_TAXONOMIA')->fetchAll();
-        $facetas    = $this->db->query('SELECT idfaceta, NOMBRE_FACETA, taxonomia_idtaxonomia FROM `faceta` ORDER BY NOMBRE_FACETA')->fetchAll();
-        $terminos   = $this->db->query('SELECT idtermino, NOMBRE, DESCRIPCION, faceta_idfaceta, termino_idtermino FROM `termino` ORDER BY NOMBRE')->fetchAll();
+        $taxonomias = $this->db->query('SELECT idtaxonomia, NOMBRE_TAXONOMIA FROM `taxonomia` ORDER BY idtaxonomia')->fetchAll();
+        $facetas    = $this->db->query('SELECT idfaceta, NOMBRE_FACETA, taxonomia_idtaxonomia FROM `faceta` ORDER BY idfaceta')->fetchAll();
+        $terminos   = $this->db->query('SELECT idtermino, NOMBRE, DESCRIPCION, faceta_idfaceta, termino_idtermino FROM `termino` ORDER BY idtermino')->fetchAll();
         $conteoObjetos = $this->db->query('SELECT termino_idtermino, COUNT(*) AS total FROM `termino_has_objeto` GROUP BY termino_idtermino')->fetchAll();
 
         $nodos = [];
