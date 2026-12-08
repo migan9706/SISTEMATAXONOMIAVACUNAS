@@ -121,6 +121,7 @@
                 </div>
         </div>
 
+        <p class="text-muted small" id="nombreFaceta">Selecciona una faceta.</p>
         <p class="text-muted small mb-3 d-none tx-descripcion" id="descripcionFaceta"></p>
         <input type="search" class="form-control form-control-sm mb-3"
                id="buscarTermino" placeholder="Buscar término..." disabled>
@@ -405,4 +406,4 @@
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) ?>
 </script>
 
-<script src="assets/js/taxonomia.js?v=10" defer></script>
+<script src="assets/js/taxonomia.js?v=12" defer></script>
