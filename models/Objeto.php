@@ -94,7 +94,9 @@ class Objeto extends Model
      * los asignados directamente y sus términos superiores (padre, abuelo, …), porque
      * un objeto clasificado en «TuberculosisMeningea» también pertenece a «Tuberculosis».
      * Cada término: ['idtermino', 'NOMBRE', 'DESCRIPCION', 'taxonomia', 'nivel' (0 = término principal),
-     *                 'heredado' => true si no está asignado directamente].
+     *                 'heredado' => true si no está asignado directamente,
+     *                 'especifico' => true si es el término más anidado de su rama para el objeto,
+     *                 'camino' => nombres de sus ancestros, de la raíz al padre].
      * Dentro de cada faceta se ordenan por jerarquía (el padre antes que sus subtérminos).
      */
     private function agregarTerminos(array $objetos): array
@@ -141,11 +143,14 @@ class Objeto extends Model
         }
 
         foreach ($directos as $idObjeto => $ids) {
-            // Asignados + todos sus ancestros (sin repetir)
+            // Asignados + todos sus ancestros (sin repetir).
+            // Un término que es ancestro de otro término del objeto no es el más específico de su rama.
             $todos = $ids;
+            $conDescendiente = [];
             foreach (array_keys($ids) as $id) {
                 foreach (Termino::ancestros($id, $padres) as $a) {
                     $todos += [$a => false];
+                    $conDescendiente[$a] = true;
                 }
             }
             $lista = [];
@@ -153,13 +158,19 @@ class Objeto extends Model
                 if (!isset($catalogo[$id])) {
                     continue;
                 }
+                $ancestros = array_reverse(Termino::ancestros($id, $padres)); // de la raíz al padre
                 $lista[] = [
                     'idtermino'   => $id,
                     'NOMBRE'      => $catalogo[$id]['NOMBRE'],
                     'DESCRIPCION' => $catalogo[$id]['DESCRIPCION'],
                     'taxonomia'   => $catalogo[$id]['NOMBRE_TAXONOMIA'],
-                    'nivel'       => count(Termino::ancestros($id, $padres)),
+                    'nivel'       => count($ancestros),
                     'heredado'    => !$directo,
+                    // Término más específico (más anidado) de su rama entre los del objeto
+                    'especifico'  => !isset($conDescendiente[$id]),
+                    // Nombres de sus ancestros, de la raíz al padre (la rama completa)
+                    'camino'      => array_values(array_map(fn($a) => $catalogo[$a]['NOMBRE'],
+                                         array_filter($ancestros, fn($a) => isset($catalogo[$a])))),
                     'faceta'      => $catalogo[$id]['NOMBRE_FACETA'],
                     'ruta'        => $ruta($id),
                 ];

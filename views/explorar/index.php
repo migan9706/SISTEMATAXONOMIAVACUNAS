@@ -13,6 +13,21 @@ $consultaActual = http_build_query(array_filter([
 ]));
 $marcadoExcluir = array_flip($exclusion);
 
+// Opciones de visualización de los términos en los recuadros de objetos.
+// Cada término de un objeto pertenece a una o varias categorías:
+//   asignado → asignado al objeto y es el más específico (más anidado) de su rama
+//   general  → término superior de la rama (le corresponde por sus subtérminos, o hay uno más específico)
+//   marcado  → lo cubre el filtro «Incluir»: está marcado o es subtérmino de un término marcado
+// Un término se muestra si alguna de sus categorías está activa.
+$opcionesVista = [
+    'asignado' => ['Asignado', 'badge rounded-pill text-bg-light border fw-semibold',
+                   'Término más específico de cada rama asignado al objeto.'],
+    'general'  => ['General', 'badge rounded-pill text-bg-light border fw-normal fst-italic opacity-75',
+                   'Términos superiores de la rama: le corresponden por sus subtérminos.'],
+    'marcado'  => ['Marcado', 'badge rounded-pill text-bg-primary',
+                   'Términos que coinciden con el filtro «Incluir» (marcados o subtérminos de un marcado).'],
+];
+
 // Expresión legible de la búsqueda, p. ej.  (Vivo atenuado AND Oral) AND NOT (Virus OR Bacteria)
 $parteIncluir = '';
 if ($nombresTerminos) {
@@ -135,6 +150,13 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
     .btn-toggle-arbol { border: 0; background: none; padding: 0 .25rem; color: var(--bs-secondary-color); }
     .btn-toggle-arbol[aria-expanded="false"] .bi { transform: rotate(-90deg); }
     .btn-toggle-arbol .bi { display: inline-block; transition: transform .15s; }
+    /* Visualización: un término se ve si alguna de sus categorías está activa */
+    .vista-terminos .te { display: none; }
+    .vista-terminos.ver-asignado .te.cat-asignado,
+    .vista-terminos.ver-general .te.cat-general,
+    .vista-terminos.ver-marcado .te.cat-marcado { display: inline-block; }
+    .barra-vista .btn-check:disabled + .btn { opacity: .45; }
+    .barra-vista .btn-check:checked + .btn { background: var(--salud-primario-claro); color: var(--salud-primario-osc); border-color: var(--salud-primario); }
 </style>
 
 <!-- autocomplete="off": evita que el navegador (p. ej. Firefox) restaure casillas antiguas al recargar -->
@@ -172,8 +194,12 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
                     <?php if ($expresion !== ''): ?><span class="text-muted small">y</span><?php endif; ?>
                     <span class="badge text-bg-warning fw-normal">texto: «<?= e($texto) ?>»</span>
                 <?php endif; ?>
+                <a href="<?= e('index.php?c=informacion' . ($consultaActual !== '' ? '&' . $consultaActual : '')) ?>"
+                   class="btn btn-sm btn-link ms-auto" title="Descripciones y estructura según estos filtros">
+                    <i class="bi bi-info-circle"></i> Información y estructura
+                </a>
                 <?php if ($seleccion || $exclusion || $texto !== ''): ?>
-                    <a href="<?= url('explorar') ?>" class="btn btn-sm btn-link ms-auto"><i class="bi bi-x-circle"></i> Limpiar búsqueda</a>
+                    <a href="<?= url('explorar') ?>" class="btn btn-sm btn-link"><i class="bi bi-x-circle"></i> Limpiar búsqueda</a>
                 <?php endif; ?>
             </div>
 
@@ -185,39 +211,72 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
                     </div>
                 </div>
             <?php else: ?>
-                <p class="small text-muted mb-2">
-                    <span class="badge rounded-pill text-bg-light border">Asignado</span>
-                    <span class="badge rounded-pill text-bg-light border fw-normal fst-italic opacity-75">General</span>
-                    término general que le corresponde por sus subtérminos ·
-                    <span class="badge rounded-pill text-bg-primary">Marcado</span> en el filtro
-                </p>
+                <!-- Visualización: qué términos se muestran en los recuadros de objetos -->
+                <div class="card shadow-sm mb-3 barra-vista">
+                    <div class="card-body py-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="small fw-semibold text-muted me-1"><i class="bi bi-eye"></i> Visualización:</span>
+                            <?php foreach ($opcionesVista as $clave => [$nombre, $claseMuestra, $ayuda]):
+                                $sinMarcados = $clave === 'marcado' && !$marcados; ?>
+                                <input type="checkbox" class="btn-check opcion-vista" id="vista-<?= $clave ?>" value="<?= $clave ?>"
+                                       autocomplete="off" <?= $sinMarcados ? 'disabled' : '' ?>>
+                                <label class="btn btn-sm btn-outline-secondary" for="vista-<?= $clave ?>"
+                                       title="<?= e($sinMarcados ? 'Marca términos en «Incluir» para usar esta opción.' : $ayuda) ?>">
+                                    <span class="<?= $claseMuestra ?>"><?= $nombre ?></span>
+                                    <span class="small ms-1 cuenta-vista" data-cuenta="<?= $clave ?>"></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="form-text mt-1 mb-0" id="ayudaVista"></div>
+                    </div>
+                </div>
             <?php endif; ?>
 
-            <div class="row g-3">
+            <div class="row g-3 vista-terminos" id="resultados">
                 <?php foreach ($resultados as $o): ?>
                     <div class="col-lg-6">
-                        <div class="card shadow-sm h-100">
+                        <div class="card shadow-sm h-100 recuadro-objeto">
                             <div class="card-body">
                                 <h2 class="h6 card-title mb-3">
-                                    <a href="<?= e(url('explorar', 'ver', ['id' => $o['idobjeto'], 'volver' => $consultaActual])) ?>"
-                                       class="text-decoration-none link-ver-objeto" title="Ver descripción y todos sus términos">
+                                    <a href="<?= e(url('informacion', 'ver', ['id' => $o['idobjeto'], 'volver' => $consultaActual])) ?>"
+                                       class="text-decoration-none link-ver-objeto" title="Ver su información y estructura">
                                         <i class="bi bi-syringe text-primary"></i> <?= e($o['NOMBRE_OBJETO']) ?>
                                         <i class="bi bi-chevron-right small text-muted"></i>
                                     </a>
                                 </h2>
                                 <?php if (!$o['terminos']): ?>
                                     <p class="small text-muted fst-italic mb-0">Sin clasificar.</p>
+                                <?php else: ?>
+                                    <p class="small text-muted fst-italic mb-0 d-none sin-terminos-vista">Ningún término con la visualización elegida.</p>
                                 <?php endif; ?>
                                 <?php foreach ($o['terminos'] as $faceta => $terminos): ?>
-                                    <div class="small mb-1">
+                                    <div class="small mb-1 fila-faceta">
                                         <span class="text-muted"><?= e($faceta) ?>:</span>
                                         <?php foreach ($terminos as $te):
-                                            $clase = isset($marcadoIncluir[$te['idtermino']]) ? 'text-bg-primary' : 'text-bg-light border';
-                                            if ($te['heredado']) {
-                                                $clase .= ' fw-normal fst-italic opacity-75';
+                                            $esMarcado = isset($marcados[(int)$te['idtermino']]);
+                                            $categorias = [$te['especifico'] ? 'cat-asignado' : 'cat-general'];
+                                            if ($esMarcado) {
+                                                $categorias[] = 'cat-marcado';
+                                            }
+                                            $clase = $esMarcado ? 'text-bg-primary' : 'text-bg-light border';
+                                            $clase .= $te['especifico'] ? ' fw-semibold' : ' fw-normal fst-italic opacity-75';
+                                            // Rama completa del término, de la raíz al propio término
+                                            $rama = implode(' › ', array_merge($te['camino'], [$te['NOMBRE']]));
+                                            if ($te['especifico']) {
+                                                $descripcion = 'Asignado · término más específico de su rama';
+                                            } elseif ($te['heredado']) {
+                                                $descripcion = 'General · le corresponde por sus subtérminos';
+                                            } else {
+                                                $descripcion = 'General · asignado, pero su rama tiene un término más específico';
+                                            }
+                                            if ($esMarcado) {
+                                                $descripcion .= ' · coincide con el filtro';
                                             } ?>
-                                            <span class="badge rounded-pill <?= $clase ?>"
-                                                  title="<?= $te['heredado'] ? 'Término general: le corresponde por sus subtérminos' : 'Término asignado' ?>">
+                                            <span class="badge rounded-pill te <?= implode(' ', $categorias) ?> <?= $clase ?>"
+                                                  title="<?= e("$rama\n$descripcion") ?>">
+                                                <?php if ($te['especifico'] && $te['camino']): ?>
+                                                    <span class="opacity-50 fw-normal" aria-hidden="true">…›</span>
+                                                <?php endif; ?>
                                                 <?= e($te['NOMBRE']) ?>
                                             </span>
                                         <?php endforeach; ?>
@@ -299,10 +358,18 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
     const CLAVE_SCROLL = 'busqueda-scroll';
     const CLAVE_ABIERTOS = 'busqueda-abiertos';
 
-    // Los árboles empiezan contraídos; se recuerdan las ramas que el usuario abrió
-    // para que no se cierren al recargar la página tras marcar un término.
-    let abiertos = [];
-    try { abiertos = JSON.parse(sessionStorage.getItem(CLAVE_ABIERTOS) || '[]'); } catch (e) { /* sin almacenamiento */ }
+    // Al acceder al sistema (primera visita de la sesión) los árboles jerárquicos de las facetas se
+    // muestran desplegados: el de «Incluir» completo y el de «Excluir» hasta los términos principales.
+    // Después se recuerdan las ramas que el usuario abre o cierra, para que no cambien al recargar
+    // la página tras marcar un término. Solo se abren/cierran ramas: la jerarquía no se altera.
+    let abiertos = null;
+    try { abiertos = JSON.parse(sessionStorage.getItem(CLAVE_ABIERTOS) || 'null'); } catch (e) { /* sin almacenamiento */ }
+    if (!Array.isArray(abiertos)) {
+        abiertos = Array.from(document.querySelectorAll(
+            '#arbolIncluir .collapse, #arbolExcluir .nivel-faceta.collapse, #arbolExcluir .nivel-termino.collapse'
+        )).map(function (r) { return r.id; });
+        try { sessionStorage.setItem(CLAVE_ABIERTOS, JSON.stringify(abiertos)); } catch (e) { /* sin almacenamiento */ }
+    }
     abiertos.forEach(function (id) {
         const rama = document.getElementById(id);
         if (!rama || !rama.classList.contains('collapse')) { return; }
@@ -465,6 +532,56 @@ $pintarArbol = function (string $campo, string $pref, array $marcado) use ($arbo
             if (filtros[b.dataset.arbol]) { b.value = filtros[b.dataset.arbol]; filtrarArbol(b); }
         });
     } catch (e) { /* sin almacenamiento */ }
+
+    // ---------- Visualización de los recuadros: Asignado / General / Marcado ----------
+    const contVista = document.getElementById('resultados');
+    const opcionesVista = Array.from(document.querySelectorAll('.opcion-vista'));
+    const AYUDA_VISTA = <?= json_encode(array_map(fn($o) => $o[2], $opcionesVista), JSON_UNESCAPED_UNICODE) ?>;
+    const CLAVE_VISTA = 'busqueda-vista';
+    if (opcionesVista.length) {
+        let activas = ['asignado', 'marcado'];
+        try {
+            const g = JSON.parse(localStorage.getItem(CLAVE_VISTA) || 'null');
+            if (Array.isArray(g) && g.length) { activas = g; }
+        } catch (e) { /* sin almacenamiento */ }
+
+        // Opciones activas que tienen efecto (Marcado se desactiva si no hay términos marcados)
+        const efectivas = function () {
+            return opcionesVista.filter(function (c) { return c.checked && !c.disabled; }).map(function (c) { return c.value; });
+        };
+        const aplicarVista = function () {
+            const act = efectivas();
+            Object.keys(AYUDA_VISTA).forEach(function (v) { contVista.classList.toggle('ver-' + v, act.indexOf(v) !== -1); });
+            const visible = function (te) { return act.some(function (v) { return te.classList.contains('cat-' + v); }); };
+            // Se ocultan las facetas sin términos visibles; si el recuadro queda vacío se avisa
+            contVista.querySelectorAll('.recuadro-objeto').forEach(function (rec) {
+                let alguna = false;
+                rec.querySelectorAll('.fila-faceta').forEach(function (fila) {
+                    const ver = Array.from(fila.querySelectorAll('.te')).some(visible);
+                    fila.classList.toggle('d-none', !ver);
+                    if (ver) { alguna = true; }
+                });
+                const aviso = rec.querySelector('.sin-terminos-vista');
+                if (aviso) { aviso.classList.toggle('d-none', alguna); }
+            });
+            document.getElementById('ayudaVista').textContent = act.map(function (v) { return AYUDA_VISTA[v]; }).join(' ');
+        };
+
+        opcionesVista.forEach(function (c) {
+            c.checked = activas.indexOf(c.value) !== -1;
+            const n = contVista.querySelectorAll('.te.cat-' + c.value).length;
+            c.parentNode.querySelector('[data-cuenta="' + c.value + '"]').textContent = c.disabled ? '' : '(' + n + ')';
+            c.addEventListener('change', function () {
+                if (!efectivas().length) { c.checked = true; return; } // al menos una opción visible
+                const marcadas = opcionesVista.filter(function (o) { return o.checked; }).map(function (o) { return o.value; });
+                try { localStorage.setItem(CLAVE_VISTA, JSON.stringify(marcadas)); } catch (e) { /* sin almacenamiento */ }
+                aplicarVista();
+            });
+        });
+        // Si solo estaba activa una opción sin efecto (p. ej. Marcado sin filtro), se muestra Asignado
+        if (!efectivas().length) { document.getElementById('vista-asignado').checked = true; }
+        aplicarVista();
+    }
 
     try {
         const guardado = JSON.parse(sessionStorage.getItem(CLAVE_SCROLL) || 'null');
