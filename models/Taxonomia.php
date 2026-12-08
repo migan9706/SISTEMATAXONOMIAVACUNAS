@@ -77,6 +77,66 @@ class Taxonomia extends Model
         return array_values($taxonomias);
     }
 
+    public function resumen(): array
+{
+    $sql = "SELECT t.*,
+                COUNT(DISTINCT f.idfaceta) AS total_facetas,
+                COUNT(DISTINCT te.idtermino) AS total_terminos,
+                COUNT(DISTINCT r.objeto_idobjeto) AS total_objetos,
+                COUNT(r.objeto_idobjeto) AS total_relaciones
+            FROM taxonomia t
+            LEFT JOIN faceta f ON f.taxonomia_idtaxonomia = t.idtaxonomia
+            LEFT JOIN termino te ON te.faceta_idfaceta = f.idfaceta
+            LEFT JOIN termino_has_objeto r ON r.termino_idtermino = te.idtermino
+            GROUP BY t.idtaxonomia, t.NOMBRE_TAXONOMIA
+            ORDER BY t.NOMBRE_TAXONOMIA";
+
+    return $this->db->query($sql)->fetchAll();
+}
+
+public function obtenerFacetas(int $id): array
+{
+    $sql = "SELECT f.*, COUNT(te.idtermino) AS total_terminos
+            FROM faceta f
+            LEFT JOIN termino te ON te.faceta_idfaceta = f.idfaceta
+            WHERE f.taxonomia_idtaxonomia = ?
+            GROUP BY f.idfaceta, f.NOMBRE_FACETA, f.taxonomia_idtaxonomia
+            ORDER BY f.NOMBRE_FACETA";
+
+    $st = $this->db->prepare($sql);
+    $st->execute([$id]);
+    return $st->fetchAll();
+}
+
+public function obtenerTerminos(int $id): array
+{
+    $sql = "SELECT te.*, f.NOMBRE_FACETA
+            FROM termino te
+            INNER JOIN faceta f ON f.idfaceta = te.faceta_idfaceta
+            WHERE f.taxonomia_idtaxonomia = ?
+            ORDER BY te.NOMBRE";
+
+    $st = $this->db->prepare($sql);
+    $st->execute([$id]);
+    return $st->fetchAll();
+}
+
+public function obtenerRelaciones(int $id): array
+{
+    $sql = "SELECT r.*, o.NOMBRE_OBJETO, te.NOMBRE AS NOMBRE_TERMINO,
+                   f.NOMBRE_FACETA, f.idfaceta
+            FROM termino_has_objeto r
+            INNER JOIN objeto o ON o.idobjeto = r.objeto_idobjeto
+            INNER JOIN termino te ON te.idtermino = r.termino_idtermino
+            INNER JOIN faceta f ON f.idfaceta = te.faceta_idfaceta
+            WHERE f.taxonomia_idtaxonomia = ?
+            ORDER BY o.NOMBRE_OBJETO";
+
+    $st = $this->db->prepare($sql);
+    $st->execute([$id]);
+    return $st->fetchAll();
+}
+
     /**
      * Construye recursivamente los nodos de término. Cada nodo incluye:
      *   'hijos'        → subtérminos anidados
@@ -106,3 +166,4 @@ class Taxonomia extends Model
         return $nodos;
     }
 }
+

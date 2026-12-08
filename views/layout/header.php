@@ -7,23 +7,35 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="assets/css/salud.css?v=1" rel="stylesheet">
+    <?php if ($rutaActual === 'taxonomia'): ?>
+        <link href="assets/css/taxonomia.css?v=1" rel="stylesheet">
+    <?php endif; ?>
 </head>
 <body class="tema-salud <?= $usuarioActual ? '' : 'visitante' ?> ruta-<?= e($rutaActual) ?>">
 
 <?php
-// Visitantes y usuarios no administradores solo ven «Búsqueda»
-$menu = ['explorar' => ['Búsqueda', 'bi-search']];
+$modulosTaxonomia = [
+    'taxonomia'      => ['Taxonomías', 'bi-diagram-3'],
+    'faceta'         => ['Facetas', 'bi-layers'],
+    'termino'        => ['Términos', 'bi-tags'],
+    'objeto'         => ['Objetos', 'bi-syringe'],
+    'termino_objeto' => ['Términos ↔ Objetos', 'bi-link-45deg'],
+];
+
+$esModuloTaxonomia = isset($modulosTaxonomia[$rutaActual]);
+$menu = [
+    'inicio'   => ['Inicio', 'bi-house-door'],
+    'explorar' => ['Búsqueda', 'bi-search'],
+];
+
 if ($usuarioActual && $usuarioActual['esAdministrador']) {
     $menu += [
-        'taxonomia'      => ['Taxonomías', 'bi-diagram-3'],
-        'faceta'         => ['Facetas', 'bi-layers'],
-        'termino'        => ['Términos', 'bi-tags'],
-        'objeto'         => ['Objetos', 'bi-syringe'],
-        'termino_objeto' => ['Términos ↔ Objetos', 'bi-link-45deg'],
-        'usuario'        => ['Usuarios', 'bi-people'],
+        'taxonomia' => ['Taxonomía', 'bi-diagram-3'],
+        'usuario'   => ['Usuarios', 'bi-people'],
     ];
 }
 ?>
+
 <nav class="navbar navbar-expand-lg navbar-dark navbar-salud shadow-sm">
     <div class="container">
         <a class="navbar-brand fw-semibold" href="<?= url($usuarioActual && $usuarioActual['esAdministrador'] ? 'inicio' : 'explorar') ?>">
@@ -37,7 +49,7 @@ if ($usuarioActual && $usuarioActual['esAdministrador']) {
             <ul class="navbar-nav me-auto">
                 <?php foreach ($menu as $menuRuta => [$menuTexto, $menuIcono]): ?>
                     <li class="nav-item">
-                        <a class="nav-link <?= $rutaActual === $menuRuta ? 'active' : '' ?>" href="<?= url($menuRuta) ?>">
+                        <a class="nav-link <?= ($rutaActual === $menuRuta || ($menuRuta === 'taxonomia' && $esModuloTaxonomia)) ? 'active' : '' ?>" href="<?= url($menuRuta) ?>">
                             <i class="bi <?= $menuIcono ?>"></i> <?= e($menuTexto) ?>
                         </a>
                     </li>
