@@ -6,11 +6,22 @@ class Objeto extends Model
     protected array $campos = ['idobjeto', 'NOMBRE_OBJETO', 'descripcion'];
     protected bool $autoIncremento = true;
 
-    public const MAX_DESCRIPCION = 255;
+    public const MAX_DESCRIPCION = 65535;
 
     public function all(): array
     {
         return $this->db->query('SELECT * FROM `objeto` ORDER BY `idobjeto`')->fetchAll();
+    }
+
+    public function catalogoAdministrativo(): array
+    {
+        $sql = "SELECT o.*, COUNT(r.termino_idtermino) AS total_relaciones
+                FROM objeto o
+                LEFT JOIN termino_has_objeto r ON r.objeto_idobjeto = o.idobjeto
+                GROUP BY o.idobjeto, o.NOMBRE_OBJETO, o.descripcion
+                ORDER BY o.NOMBRE_OBJETO, o.idobjeto";
+
+        return $this->db->query($sql)->fetchAll();
     }
 
     public function detalle(int $id): ?array
@@ -25,7 +36,8 @@ class Objeto extends Model
         $where = $params = [];
 
         $sub = function (array $ids) use (&$params): string {
-            $params = array_merge($params, array_map('intval', $ids));
+            $ids = array_values(array_unique(array_map('intval', $ids)));
+            $params = array_merge($params, $ids);
             $in = implode(', ', array_fill(0, count($ids), '?'));
             return "SELECT r.objeto_idobjeto FROM `termino_has_objeto` r WHERE r.termino_idtermino IN ($in)";
         };
@@ -35,9 +47,7 @@ class Objeto extends Model
 
         if ($grupos) {
             if ($operador === 'AND') {
-                foreach ($grupos as $ids) {
-                    $where[] = 'o.idobjeto IN (' . $sub($ids) . ')';
-                }
+                foreach ($grupos as $ids) $where[] = 'o.idobjeto IN (' . $sub($ids) . ')';
             } else {
                 $where[] = 'o.idobjeto IN (' . $sub(array_merge(...$grupos)) . ')';
             }
@@ -69,10 +79,7 @@ class Objeto extends Model
         return $this->agregarTerminos($st->fetchAll());
     }
 
-    /**
-     * Recupera términos directos y heredados, identifica los más específicos
-     * y organiza los resultados por taxonomía, faceta y jerarquía.
-     */
+    /** Recuperación de términos directos, heredados y específicos por jerarquía. */
     private function agregarTerminos(array $objetos): array
     {
         if (!$objetos) return [];
@@ -106,7 +113,6 @@ class Objeto extends Model
         }
 
         $cacheAncestros = [];
-
         $obtenerAncestros = function (int $id) use ($padres, &$cacheAncestros): array {
             return $cacheAncestros[$id] ??= array_reverse(Termino::ancestros($id, $padres));
         };
@@ -137,10 +143,8 @@ class Objeto extends Model
                     'nivel'       => count($ancestros),
                     'heredado'    => !$directo,
                     'especifico'  => $directo && !isset($generales[$id]),
-                    'camino'      => array_values(array_map(
-                        fn($a) => $catalogo[$a]['NOMBRE'],
-                        array_filter($ancestros, fn($a) => isset($catalogo[$a]))
-                    )),
+                    'camino'      => array_values(array_map(fn($a) => $catalogo[$a]['NOMBRE'],
+                                     array_filter($ancestros, fn($a) => isset($catalogo[$a])))),
                     'faceta'      => $termino['NOMBRE_FACETA'],
                     'orden'       => [(int)$termino['idtaxonomia'], (int)$termino['idfaceta'], $ruta]
                 ];

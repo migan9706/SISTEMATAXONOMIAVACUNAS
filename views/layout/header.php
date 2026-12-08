@@ -33,7 +33,7 @@ if ($esAdmin) {
 
 <nav class="navbar navbar-expand-lg navbar-dark navbar-salud shadow-sm">
     <div class="container">
-        <a class="navbar-brand fw-semibold" href="<?= url($esAdmin ? 'inicio' : 'explorar') ?>">
+        <a class="navbar-brand fw-semibold" href="<?= e(url($esAdmin ? 'inicio' : 'explorar')) ?>">
             <span class="logo-salud"><i class="bi bi-shield-plus"></i></span> <?= e(APP_NAME) ?>
         </a>
 
@@ -62,14 +62,14 @@ if ($esAdmin) {
                         <i class="bi bi-person-circle"></i> <?= e($usuarioActual['idusuario']) ?>
                     </span>
 
-                    <form method="post" action="<?= url('auth', 'salir') ?>" class="m-0">
+                    <form method="post" action="<?= e(url('auth', 'salir')) ?>" class="m-0">
                         <?= csrf_field() ?>
                         <button type="submit" class="btn btn-sm btn-outline-light">
                             <i class="bi bi-box-arrow-right"></i> Salir
                         </button>
                     </form>
                 <?php elseif ($rutaActual !== 'auth'): ?>
-                    <a href="<?= url('auth', 'login') ?>" class="btn btn-sm btn-light btn-login-nav">
+                    <a href="<?= e(url('auth', 'login')) ?>" class="btn btn-sm btn-light btn-login-nav">
                         <i class="bi bi-box-arrow-in-right"></i> Iniciar sesión
                     </a>
                 <?php endif; ?>
